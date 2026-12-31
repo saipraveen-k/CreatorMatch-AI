@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAuthenticatedUser } from '@/lib/serverAuth';
 import { trackMarketplaceEvent } from '@/lib/ml/eventTracking';
 
 export const dynamic = 'force-dynamic';
@@ -14,11 +15,12 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
+    const user = await getAuthenticatedUser(req);
     const result = await trackMarketplaceEvent({
       eventType: body.eventType,
       briefId: body.briefId,
       creatorId: body.creatorId,
-      brandId: body.brandId,
+      brandId: user?.role === 'brand' ? user.id : undefined,
       engagementId: body.engagementId,
       position: typeof body.position === 'number' ? body.position : undefined,
       rankingScore: typeof body.rankingScore === 'number' ? body.rankingScore : undefined,

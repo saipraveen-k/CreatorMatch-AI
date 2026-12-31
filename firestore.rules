@@ -11,18 +11,29 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
     
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    // Profiles are stored under the owner's user ID; older ones have "creator-" in front of it.
+    function ownsCreatorProfile(creatorId) {
+      return isOwner(creatorId) || (isAuthenticated() && creatorId == 'creator-' + request.auth.uid);
     }
-    
-    function isRole(role) {
-      return isAuthenticated() && getUserData().role == role;
+
+    // Nobody can hand themselves the verified badge.
+    function leavesBadgeAlone() {
+      let wanted = request.resource.data.get('isVerified', false);
+      return wanted == false || (resource != null && wanted == resource.data.get('isVerified', false));
     }
 
     // User Roles Collection (users/{uid})
     match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && leavesBadgeAlone();
+    }
+
+    // Profile details saved at sign-up, private to their owner
+    match /brandProfiles/{userId} {
+      allow read, create, update: if isOwner(userId);
+    }
+    match /creatorProfiles/{userId} {
+      allow read, create, update: if isOwner(userId);
     }
 
     // Creators Collection (creators/{creatorId})
@@ -31,8 +42,7 @@ service cloud.firestore {
       allow read: if true;
       
       // Creators can create and edit their own profile
-      allow create: if isAuthenticated() && request.resource.data.id == creatorId;
-      allow update: if isOwner(creatorId) || (isAuthenticated() && request.resource.data.id == creatorId);
+      allow create, update: if ownsCreatorProfile(creatorId) && leavesBadgeAlone();
       allow delete: if false;
     }
 
@@ -42,25 +52,27 @@ service cloud.firestore {
       allow read: if true;
       
       // Creators can manage their own portfolio items
-      allow create: if isAuthenticated() && (request.resource.data.creatorId == request.auth.uid || isOwner(request.resource.data.creatorId));
-      allow update, delete: if isAuthenticated() && (resource.data.creatorId == request.auth.uid || isOwner(resource.data.creatorId));
+      allow create: if isOwner(request.resource.data.creatorId);
+      allow update: if isOwner(resource.data.creatorId) && request.resource.data.creatorId == resource.data.creatorId;
+      allow delete: if isOwner(resource.data.creatorId);
     }
 
     // Briefs Collection (briefs/{briefId})
     match /briefs/{briefId} {
-      // Public read access for marketplace briefs feed
-      allow read: if true;
-      
-      // Brands can create and update campaign briefs
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (resource.data.brandId == request.auth.uid || isOwner(resource.data.brandId));
-      allow delete: if isAuthenticated() && (resource.data.brandId == request.auth.uid || isOwner(resource.data.brandId));
+      // Anyone can read public briefs; private ones are for the brand and the assigned creator
+      allow read: if resource.data.get('visibility', 'public') == 'public'
+        || isOwner(resource.data.brandId)
+        || isOwner(resource.data.get('assignedCreatorId', ''));
+
+      // Brands write their own briefs only
+      allow create: if isOwner(request.resource.data.brandId);
+      allow update: if isOwner(resource.data.brandId) && request.resource.data.brandId == resource.data.brandId;
+      allow delete: if isOwner(resource.data.brandId);
     }
 
     // Match Results Collection (matches/{matchId})
     match /matches/{matchId} {
-      allow read: if true;
-      allow create, update: if isAuthenticated();
+      allow read, write: if false; // Worked out on the server
     }
 
     // Engagements / Proposals Collection (engagements/{engagementId})
@@ -72,11 +84,10 @@ service cloud.firestore {
       );
       
       // Brands can create proposals
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (
-        resource.data.brandId == request.auth.uid ||
-        resource.data.creatorId == request.auth.uid
-      );
+      allow create: if isOwner(request.resource.data.brandId);
+
+      // Accepting, submitting and approving have rules of their own, so changes go through the server
+      allow update, delete: if false;
     }
   }
 }

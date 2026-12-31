@@ -1,42 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateStructuredBrief } from '../../../../lib/ai/provider';
+import { generateStructuredBrief } from '@/lib/ai/provider';
+import { aiOptionsFor } from '@/lib/ai/callerKeys';
+import { apiError, getAuthenticatedUser } from '@/lib/serverAuth';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { prompt, groqApiKey, geminiApiKey, provider = 'auto' } = body;
-
+    const { prompt, groqApiKey, geminiApiKey, provider } = await req.json();
     if (!prompt || typeof prompt !== 'string' || prompt.trim() === '') {
-      return NextResponse.json({
-        success: false,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'A non-empty prompt string is required.'
-        }
-      }, { status: 400 });
+      return apiError(400, 'VALIDATION_ERROR', 'A non-empty prompt string is required.');
     }
 
+    const user = await getAuthenticatedUser(req);
     const result = await generateStructuredBrief({
       prompt: prompt.trim(),
-      groqApiKey,
-      geminiApiKey,
-      provider,
+      ...aiOptionsFor(user, { groqApiKey, geminiApiKey, provider }),
     });
 
-    return NextResponse.json({
-      success: true,
-      provider: result.provider,
-      brief: result.brief,
-    });
-
-  } catch (err: any) {
+    return NextResponse.json({ success: true, provider: result.provider, brief: result.brief });
+  } catch (err) {
     console.error('Error in AI brief generation API:', err);
-    return NextResponse.json({
-      success: false,
-      error: {
-        code: 'INTERNAL_ERROR',
-        message: err.message || 'An error occurred during AI brief generation.'
-      }
-    }, { status: 500 });
+    return apiError(500, 'INTERNAL_ERROR', 'Something went wrong while writing the brief. Please try again.');
   }
 }

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { sharedMap } from './sharedMemory';
 
 export interface VerificationChallenge {
   email: string;
@@ -11,7 +12,7 @@ export interface VerificationChallenge {
 }
 
 // In-memory server-side challenge store (keyed by normalized email)
-const challengeMap = new Map<string, VerificationChallenge>();
+const challengeMap = sharedMap<string, VerificationChallenge>('verificationCodes');
 
 /**
  * Normalizes email address (lowercase and trimmed)

@@ -86,14 +86,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <button
               onClick={() => onOpenAuth('login')}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
+              className="whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors"
             >
               Log in
             </button>
 
             <button
               onClick={() => onOpenAuth('signup')}
-              className="px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 transition-colors shadow-sm"
+              className="whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-xl text-xs font-semibold bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 transition-colors shadow-sm"
             >
               Create Account
             </button>
@@ -112,9 +112,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Vetted Tag */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 text-xs font-medium animate-fade-in shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Enterprise Generative AI Creator Marketplace</span>
+            <span>Generative AI Creator Marketplace</span>
             <span className="text-zinc-400 dark:text-zinc-600">•</span>
-            <span className="text-zinc-800 dark:text-zinc-200 font-mono text-[11px]">Audited Workflows</span>
+            <span className="text-zinc-800 dark:text-zinc-200 font-mono text-[11px]">Clear workflows</span>
           </div>
 
           {/* Main Headline */}
@@ -161,15 +161,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="pt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-500 dark:text-zinc-400">
             <div className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              <span>Audited Model Seeds</span>
+              <span>Tools listed on every profile</span>
             </div>
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
-              <span>Worldwide Buyout Rights</span>
+              <span>Usage rights in every agreement</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Lock className="w-4 h-4 text-emerald-500" />
-              <span>Milestone Escrow Protection</span>
+              <span>Milestone tracking</span>
             </div>
             <div className="flex items-center gap-1.5">
               <FileCheck2 className="w-4 h-4 text-emerald-500" />
@@ -243,7 +243,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <Video className="w-5 h-5" />
             </div>
             <h3 className="font-semibold text-base text-zinc-950 dark:text-white">
-              Audited Capability Profiles
+              Detailed creator profiles
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Inspect verified multi-stage generation manifests: concept generation in Flux.1, motion synthesis in Kling, and audio foley in ElevenLabs.
@@ -259,7 +259,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Commission & Engagement Management
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              19-stage state machine powers formal proposal transmission, creator acceptance/decline decisions, milestone escrow, and immutable audit logs.
+              19-stage state machine powers formal proposal transmission, creator acceptance/decline decisions, milestones, and a history of every step.
             </p>
           </div>
 
@@ -285,7 +285,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Versioned Deliverables, Revisions & Physical Media Validation
             </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Immutable version history with frame-accurate timestamp critique. Built-in ISO-BMFF container parser verifies resolution, aspect ratio (16:9 vs 9:16), maximum runtime constraints, and prevents corrupted deliveries before escrow release.
+              Immutable version history with frame-accurate timestamp critique. Built-in ISO-BMFF container parser verifies resolution, aspect ratio (16:9 vs 9:16), maximum runtime constraints, and catches broken files before you approve them.
             </p>
           </div>
 
@@ -361,9 +361,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center justify-center">
                   03
                 </div>
-                <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Send Proposal in Escrow</h4>
+                <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Send a proposal</h4>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Transmit commission proposals with milestone payments held securely in escrow until approved.
+                  Transmit commission proposals with a budget split into milestones.
                 </p>
               </div>
 
@@ -373,7 +373,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
                 <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Inspect & Release</h4>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Inspect deliverables via automated format and duration checks, provide version feedback, and disburse escrow.
+                  Inspect deliverables via automated format and duration checks, provide version feedback, and approve the final cut.
                 </p>
               </div>
 
@@ -385,7 +385,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center justify-center">
                   01
                 </div>
-                <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Publish Audited Profile</h4>
+                <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Publish your profile</h4>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   Showcase generation workflows, prompt strategies, model tools, and transparent commercial buyout pricing.
                 </p>
@@ -415,9 +415,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center justify-center">
                   04
                 </div>
-                <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Deliver & Get Paid</h4>
+                <h4 className="font-semibold text-sm text-zinc-950 dark:text-white">Deliver the work</h4>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Upload versioned drafts, resolve brand comments, pass automated delivery checks, and receive direct escrow disbursement.
+                  Upload versioned drafts, resolve brand comments, pass automated delivery checks, and get the final approval.
                 </p>
               </div>
 
@@ -470,7 +470,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex items-center gap-2">
             <span className="font-bold text-zinc-900 dark:text-white">GenCraft PRO</span>
             <span>•</span>
-            <span>Enterprise Generative AI Creator Marketplace</span>
+            <span>Generative AI Creator Marketplace</span>
           </div>
           <div>
             <span>© 2026 GenCraft AI Inc. All rights reserved.</span>

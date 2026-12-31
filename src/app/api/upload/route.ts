@@ -10,7 +10,7 @@ const ALLOWED_MIME_TYPES: Record<string, { maxBytes: number; ext: string }> = {
   'image/png': { maxBytes: 15 * 1024 * 1024, ext: 'png' },
   'image/webp': { maxBytes: 15 * 1024 * 1024, ext: 'webp' },
   'image/gif': { maxBytes: 15 * 1024 * 1024, ext: 'gif' },
-  'image/svg+xml': { maxBytes: 5 * 1024 * 1024, ext: 'svg' },
+  // SVG is left out: it can carry scripts, which would run on this site's own address.
 
   // Video (Up to 50MB)
   'video/mp4': { maxBytes: 50 * 1024 * 1024, ext: 'mp4' },
@@ -48,7 +48,7 @@ function validateFileSignature(buffer: Buffer, mimeType: string): boolean {
     return headerStr.includes('ftyp') || headerStr.includes('moov');
   }
 
-  // Permissive fallback for SVG, webm, audio
+  // Permissive fallback for webm and audio
   return true;
 }
 
@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
         success: false,
         error: { 
           code: 'UNSUPPORTED_MEDIA_TYPE', 
-          message: `MIME type "${mimeType}" is not supported. Supported types: JPEG, PNG, WebP, GIF, SVG, MP4, WebM, MOV, MP3, WAV.` 
+          message: `MIME type "${mimeType}" is not supported. Supported types: JPEG, PNG, WebP, GIF, MP4, WebM, MOV, MP3, WAV.` 
         }
       }, { status: 415 });
     }

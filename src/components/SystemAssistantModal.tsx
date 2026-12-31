@@ -35,7 +35,7 @@ const STARTER_QUESTIONS = [
   'How do I use this website?',
   'How does the AI Brief Builder work?',
   'What models are supported (Veo, Kling, Sora, Flux)?',
-  'How does Indian Rupee (₹) escrow work?',
+  'How do milestones work?',
   'How do I hire or chat with a creator?'
 ];
 
@@ -49,7 +49,7 @@ export const SystemAssistantModal: React.FC<SystemAssistantModalProps> = ({
     {
       id: 'bot-welcome',
       sender: 'bot',
-      text: `**Hello! I am your GenCraft System Assistant powered by Google Gemini.**\n\nI can answer questions on how to use GenCraft, commission creators, build automated briefs, understand our Indian Rupee (₹) escrow, or compare Gen-AI models (*Veo, Kling, Sora, Flux.1, ElevenLabs, Pika*).\n\nHow can I help you today?`,
+      text: `**Hello! I am the GenCraft help assistant.**\n\nI can answer questions on how to use GenCraft, commission creators, build automated briefs, plan milestones, or compare Gen-AI models (*Veo, Kling, Sora, Flux.1, ElevenLabs, Pika*).\n\nHow can I help you today?`,
       timestamp: 'Just now'
     }
   ]);
@@ -107,7 +107,7 @@ export const SystemAssistantModal: React.FC<SystemAssistantModalProps> = ({
         const botMsg: Message = {
           id: `bot-${Date.now()}`,
           sender: 'bot',
-          text: `**GenCraft Guidance:**\n\nTo discover specialized creators, use the top search bar to filter by field or tools (Veo, Kling, Sora, Flux.1, ElevenLabs, Pika). You can directly chat with creator employees using the **Chat** button, or head to **Post a Brief** and use the **AI Assist** button to auto-structure your campaign brief with milestone escrow in Indian Rupees (₹).`,
+          text: `**GenCraft Guidance:**\n\nTo discover specialized creators, use the top search bar to filter by field or tools (Veo, Kling, Sora, Flux.1, ElevenLabs, Pika). Head to **Post a Brief** and use the **AI Assist** button to turn your idea into a structured brief. Milestones track the work; the site does not take payments.`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };
         setMessages(prev => [...prev, botMsg]);
@@ -117,7 +117,7 @@ export const SystemAssistantModal: React.FC<SystemAssistantModalProps> = ({
       const botMsg: Message = {
         id: `bot-${Date.now()}`,
         sender: 'bot',
-        text: `**GenCraft System Helper:**\n\nYou can explore vetted Gen-AI creators on the Discover page, post a campaign in the Brief Builder with one-click AI generation, and chat directly with creators. All payments are secured in Indian Rupees (₹) with commercial buyout rights.`,
+        text: `**GenCraft System Helper:**\n\nFind creators on the Discover page, write a campaign in the Brief Builder with help from AI, and follow the work in your Workspace. The site does not take payments.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, botMsg]);

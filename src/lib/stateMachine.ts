@@ -127,7 +127,7 @@ export const ENGAGEMENT_TRANSITIONS: TransitionRule[] = [
     from: ['DELIVERY_APPROVED'],
     to: 'COMPLETED',
     allowedRoles: ['brand', 'system'],
-    description: 'Engagement completed, escrow disbursed, and audit log sealed.'
+    description: 'Engagement completed.'
   },
   {
     from: ['IN_PRODUCTION', 'DRAFT_SUBMITTED', 'REVISION_IN_PROGRESS'],

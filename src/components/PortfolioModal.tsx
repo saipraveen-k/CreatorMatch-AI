@@ -286,13 +286,13 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                 </div>
               )}
 
-              {/* Enterprise Safety Seal */}
+              {/* Usage rights */}
               <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-850 flex items-center gap-2.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-semibold text-white">Commercial Rights Audited</h4>
+                  <h4 className="text-xs font-semibold text-white">Commercial use</h4>
                   <p className="text-[11px] text-zinc-400">
-                    Eligible for full commercial buyout and broadcast clearance.
+                    Agree the usage rights with the creator before you publish.
                   </p>
                 </div>
               </div>

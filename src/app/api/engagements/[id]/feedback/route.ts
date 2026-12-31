@@ -1,21 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  getEngagementById,
   getFeedback,
   saveFeedback,
   resolveFeedback,
   recordAudit
 } from '@/lib/engagementStore';
+import { apiError, requireParticipant } from '@/lib/serverAuth';
 import { VersionFeedback } from '@/types';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const { searchParams } = new URL(req.url);
     const versionId = searchParams.get('versionId') || undefined;
+
+    const { denied } = await requireParticipant(req, id);
+    if (denied) return denied;
 
     const feedback = await getFeedback(id, versionId);
     return NextResponse.json({ success: true, count: feedback.length, feedback });
@@ -29,34 +32,30 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
 
-    if (!body.versionId || !body.comment) {
+    const { user, engagement, side, denied } = await requireParticipant(req, id);
+    if (denied) return denied;
+
+    if (!body.versionId || typeof body.comment !== 'string' || !body.comment.trim()) {
       return NextResponse.json({
         success: false,
         error: { code: 'VALIDATION_ERROR', message: 'versionId and comment are required.' }
       }, { status: 400 });
     }
 
-    const engagement = await getEngagementById(id);
-    if (!engagement) {
-      return NextResponse.json({
-        success: false,
-        error: { code: 'NOT_FOUND', message: `Engagement with ID "${id}" was not found.` }
-      }, { status: 404 });
-    }
 
     const feedbackItem: VersionFeedback = {
       id: `fb-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       engagementId: id,
       versionId: body.versionId,
-      authorId: body.authorId || engagement.brandId,
-      authorName: body.authorName || engagement.brandName,
-      authorRole: body.authorRole || 'brand',
+      authorId: user.id,
+      authorName: user.name,
+      authorRole: side,
       timestampOffset: body.timestampOffset !== undefined ? Number(body.timestampOffset) : undefined,
       coordinates: body.coordinates || undefined,
       comment: body.comment.trim(),
@@ -96,11 +95,14 @@ export async function POST(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
+
+    const { user, side, denied } = await requireParticipant(req, id);
+    if (denied) return denied;
 
     if (!body.feedbackId) {
       return NextResponse.json({
@@ -109,13 +111,18 @@ export async function PATCH(
       }, { status: 400 });
     }
 
+    const belongsHere = (await getFeedback(id)).some((item) => item.id === body.feedbackId);
+    if (!belongsHere) {
+      return apiError(404, 'NOT_FOUND', 'That feedback is not part of this engagement.');
+    }
+
     const resolved = await resolveFeedback(body.feedbackId, body.resolvedInVersion);
 
     await recordAudit(
       'FEEDBACK_RESOLVED',
-      body.actorId || 'user-creator',
-      body.actorName || 'Creator',
-      body.actorRole || 'creator',
+      user.id,
+      user.name,
+      side,
       {
         feedbackId: body.feedbackId,
         resolvedInVersion: body.resolvedInVersion,

@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { invalidateSession } from '@/lib/userStore';
+import { endSession, SESSION_COOKIE } from '@/lib/sessionStore';
 
 export async function POST(req: NextRequest) {
-  try {
-    const sessionToken = req.cookies.get('gencraft_session')?.value;
-    if (sessionToken) {
-      invalidateSession(sessionToken);
-    }
+  const response = NextResponse.json({ success: true, message: 'Logged out successfully.' });
+  response.cookies.delete(SESSION_COOKIE);
 
-    const response = NextResponse.json({ success: true, message: 'Logged out successfully.' });
-    response.cookies.delete('gencraft_session');
-    return response;
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Error logging out' }, { status: 500 });
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  if (token) {
+    try {
+      await endSession(token);
+    } catch (err) {
+      console.error('Could not end the session in the database:', err);
+    }
   }
+  return response;
 }

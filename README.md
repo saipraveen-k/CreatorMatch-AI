@@ -1,11 +1,10 @@
 # GenCraft (CreatorMatch-AI) — AI Creator Marketplace & Studio
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](tsconfig.json)
-[![Next.js](https://img.shields.io/badge/Next.js-14.2-black.svg)](package.json)
-[![MongoDB](https://img.shields.io/badge/MongoDB-6.9-green.svg)](src/lib/mongodb.ts)
-[![Tests](https://img.shields.io/badge/Tests-114%20Passed-brightgreen.svg)](docs/TESTING.md)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](package.json)
+[![CI](https://github.com/saipraveen-k/CreatorMatch-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/saipraveen-k/CreatorMatch-AI/actions/workflows/ci.yml)
 
-**GenCraft** is an enterprise-grade AI Content Creator Marketplace connecting leading brands and creative agencies with elite, vetted Generative AI directors and digital artists. The platform provides complete lifecycle management from AI-assisted brief creation and hybrid ML recommendation to legally binding licensing, commission workflows, draft versioning, physical binary media delivery checks, and brand sign-off.
+**GenCraft** is a marketplace where brands find generative-AI video and image creators, agree on the work, and review it. It was built for a hackathon and ships with sample creators. The platform provides complete lifecycle management from AI-assisted brief creation and hybrid ML recommendation to legally binding licensing, commission workflows, draft versioning, physical binary media delivery checks, and brand sign-off.
 
 ---
 
@@ -40,7 +39,7 @@ sequenceDiagram
     Server-->>Creator: Workplace Action: SUBMIT_FIRST_DRAFT
     Creator->>Server: Upload V1 Video Binary (Magic-Byte & Atom Check)
     Server-->>Brand: Workplace Action: REVIEW_DRAFT
-    Brand->>Server: Approve & Release Escrow (Status: COMPLETED)
+    Brand->>Server: Approve delivery (Status: COMPLETED)
     Server-->>Brand: Status: COMPLETED (Zero Remaining Actions)
     Server-->>Creator: Status: COMPLETED (Zero Remaining Actions)
 ```
@@ -49,10 +48,10 @@ sequenceDiagram
 
 ## 🛠️ Technology Stack
 
-- **Framework**: Next.js 14.2.15 (App Router, Server Components, API Route Handlers)
+- **Framework**: Next.js 16 and React 19 (App Router, API Route Handlers)
 - **Language**: TypeScript 5.6.3 (Strict mode)
 - **Styling**: Tailwind CSS 3.4.14 & Framer Motion
-- **Database & Persistence**: MongoDB 6.9+ / Mongoose 8.7+ (with resilient in-memory repository mirror)
+- **Database & Persistence**: MongoDB with Mongoose 9 (falls back to memory when no database is reachable)
 - **AI Inference Engine**: Multi-engine integration supporting Groq (Llama-3.3 70B Versatile), Google Gemini 1.5 Flash, and deterministic platform engine (`gencraft-neural-engine`) for 100% offline autonomy.
 - **Vector Embeddings**: Custom 384-dimensional $L_2$-normalized dense semantic vectors with cosine similarity.
 
@@ -102,7 +101,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 All commands are verified against `package.json`:
 
 ```bash
-# Run automated test suite (13 suites, 97 passing tests)
+# Run the tests (they start a temporary database and never use yours)
 npm test
 
 # Run TypeScript compilation check
@@ -114,7 +113,8 @@ npm run build
 # Start production server
 npm run start
 
-# Run ESLint validation
+# Check the code and its types
+npm run typecheck
 npm run lint
 ```
 
@@ -128,7 +128,7 @@ Explore the consolidated technical documentation in [`docs/`](docs/):
 | :--- | :--- |
 | [**Architecture & System Design**](docs/ARCHITECTURE.md) | High-level architecture, 19-stage FSM, subsystem diagrams, and trust boundaries. |
 | [**Developer Onboarding & Setup**](docs/DEVELOPMENT.md) | Local development guide, database connectivity, troubleshooting, and seed instructions. |
-| [**REST API Specification**](docs/API.md) | Complete contracts for all 35 real API routes, authentication, and error envelopes. |
+| [**REST API Specification**](docs/API.md) | API routes, who may call them, and error responses. |
 | [**ML & Recommendation System**](docs/ML-SYSTEM.md) | 384-d dense embeddings, 6-factor baseline, outcome prediction, MMR reranking, and evaluation metrics. |
 | [**Data Models & Persistence**](docs/DATA-MODELS.md) | MongoDB/Mongoose models, entity relationships, indexes, and privacy rules. |
 | [**Testing & Quality Assurance**](docs/TESTING.md) | Test matrix, 13 test suites breakdown, acceptance scenarios, and reproduction steps. |
@@ -143,6 +143,13 @@ Explore the consolidated technical documentation in [`docs/`](docs/):
 
 1. **In-Memory Fallback Ephemerality**: If a live MongoDB instance is not connected, the platform operates using an in-memory cache mirror. Data created during an in-memory session will reset upon server restart.
 2. **Ephemeral File Storage in Serverless**: Media uploads written to `public/uploads/` require persistent volume storage or S3/Firebase integration when deploying to serverless environments (e.g., Vercel).
+3. **No Payments**: Milestones can be marked as released, but the site does not hold or move money.
+
+## Accounts and access
+
+- Sign-in uses a random session token in an HTTP-only cookie. Every private API route takes the caller's identity from it, and from nothing else in the request.
+- Two sample accounts (one brand, one creator) can be opened with one click while developing. A production build hides them unless `NEXT_PUBLIC_DEMO_ACCOUNTS=true` is set when it is built. Everyone who opens them shares the same data.
+- Google sign-in needs the `NEXT_PUBLIC_FIREBASE_*` values. Publish `firestore.rules` to your Firebase project whenever they change.
 3. **Outcome Prediction Cold-Start**: Outcome calibration ($p\text{Accept}$, $p\text{OnTime}$, $p\text{QualityPass}$) requires historical telemetry. For newly created creators without historical data, the system flags `INSUFFICIENT_HISTORICAL_DATA` and falls back to baseline heuristic indicators.
 
 ---

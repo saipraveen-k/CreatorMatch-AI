@@ -9,7 +9,7 @@ export const CameraCursor: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [isLightMode, setIsLightMode] = useState(false);
 
-  const requestRef = useRef<number>();
+  const requestRef = useRef<number | undefined>(undefined);
   const targetPos = useRef({ x: -100, y: -100 });
 
   useEffect(() => {

@@ -22,14 +22,14 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({ creator, c
     {
       label: 'Portfolio Evidence Verified',
       status: v.portfolioEvidenceVerified !== false,
-      desc: 'Submitted portfolio items include verified seed parameters & generation passes.',
+      desc: 'Portfolio items list the tools and steps used.',
       icon: FileCheck,
       color: 'text-blue-400',
     },
     {
       label: 'Tool & Model Stack Evidence',
       status: v.toolEvidenceVerified !== false,
-      desc: `Audited generation pipelines using commercial checkpoints (${creator.tools.slice(0, 3).join(', ')}).`,
+      desc: `Tools this creator says they use (${creator.tools.slice(0, 3).join(', ')}).`,
       icon: Cpu,
       color: 'text-purple-400',
     },
@@ -43,7 +43,7 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({ creator, c
     {
       label: 'Commercial Rights Declared',
       status: v.commercialUseDeclared !== false || vDetails.commercialRightsGuaranteed,
-      desc: 'Perpetual worldwide commercial buyout rights guaranteed with zero copyright collision.',
+      desc: 'The creator says their work can be licensed for commercial use. Confirm the terms before you publish.',
       icon: Lock,
       color: 'text-emerald-400',
     },
@@ -59,7 +59,7 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({ creator, c
           </div>
           <div>
             <h3 className="text-xs font-semibold text-white">Trust & Verification Signals</h3>
-            <p className="text-[10px] text-zinc-400">Audited pipeline evidence for enterprise legal safety.</p>
+            <p className="text-[10px] text-zinc-400">What this creator has told us about their work.</p>
           </div>
         </div>
 

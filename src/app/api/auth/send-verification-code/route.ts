@@ -61,17 +61,18 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Console logging for server logs & fallback
-    console.log(`[AUTH] Verification code generated for ${normEmail}: [${code}] (Delivered via API: ${emailDelivered})`);
+    const devCode = process.env.NODE_ENV !== 'production' && !resendApiKey ? code : undefined;
+    if (!emailDelivered && !devCode) {
+      return NextResponse.json({ error: 'The code could not be emailed. Please try again later.' }, { status: 502 });
+    }
 
     return NextResponse.json({
       success: true,
       message: emailDelivered 
         ? `Verification code delivered to ${normEmail}.`
-        : `Verification code sent to ${normEmail}.`,
+        : 'Email is not set up here, so the code is included below for development.',
       emailDelivered,
-      // For local development fallback when no mailer is configured:
-      devCode: process.env.NODE_ENV !== 'production' && !resendApiKey ? code : undefined,
+      devCode,
     });
   } catch (err: any) {
     console.error('Error in send-verification-code API:', err);

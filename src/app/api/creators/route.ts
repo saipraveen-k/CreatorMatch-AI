@@ -3,6 +3,8 @@ import { connectToDatabase } from '../../../lib/mongodb';
 import { CreatorModel } from '../../../lib/models/Creator';
 import { MOCK_CREATORS } from '../../../data/mockData';
 import { searchCreators } from '../../../lib/search';
+import { pickProfileUpdates } from '../../../lib/profileUpdates';
+import { requireUser } from '../../../lib/serverAuth';
 import { Creator } from '../../../types';
 
 let memoryCache: Creator[] = [...MOCK_CREATORS];
@@ -78,6 +80,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const { user, denied } = await requireUser(req, 'creator');
+    if (denied) return denied;
     const body = await req.json();
 
     // Input Validation
@@ -95,57 +99,38 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const creatorId = body.id || `creator-${Date.now()}`;
-    const creatorToSave: Creator = {
-      ...body,
-      id: creatorId,
+    // Everything a creator says about themselves, and none of what others say about them:
+    // ratings, reviews and verification are never taken from the request.
+    const profile = pickProfileUpdates(body);
+    const creatorToSave = {
+      ...profile,
+      id: user.id,
       name: body.name.trim(),
-      handle: body.handle || `@${body.name.toLowerCase().replace(/\s+/g, '_')}.ai`,
-      avatar: body.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(body.name)}`,
+      handle: profile.handle || user.handle,
+      avatar: profile.avatar || user.avatar,
       specialization: body.specialization.trim(),
-      bio: body.bio || 'Generative AI Director & Visual Specialist.',
-      location: body.location || 'Bengaluru, India',
-      skills: Array.isArray(body.skills) ? body.skills : ['AI Directing', 'Prompt Engineering'],
-      tools: Array.isArray(body.tools) ? body.tools : ['Veo', 'Kling'],
-      rating: body.rating || 5.0,
-      reviewCount: body.reviewCount || 1,
-      completedProjects: body.completedProjects || 0,
-      hourlyRate: typeof body.hourlyRate === 'number' && body.hourlyRate > 0 ? body.hourlyRate : 12000,
-      avgTurnaround: body.avgTurnaround || '48 Hours',
-      availableNow: true,
-      isVerified: true,
-      verification: body.verification || {
-        certifiedPipeline: 'Platform Audited Checkpoint Tier-1',
-        auditDate: 'Live Account',
-        safetyScore: 99.9,
-        commercialRightsGuaranteed: true,
-        identityVerified: true,
-        portfolioEvidenceVerified: true,
-        toolEvidenceVerified: true,
-        workflowEvidenceVerified: true,
-        commercialUseDeclared: true,
-        platformVerified: true,
-      },
-      verifiedDetails: {
-        certifiedPipeline: 'V24 Neural Production Tier-1',
-        auditDate: 'Live Account',
-        safetyScore: 99.9,
-        commercialRightsGuaranteed: true,
-      },
-      portfolio: Array.isArray(body.portfolio) ? body.portfolio : [],
-      reviews: Array.isArray(body.reviews) ? body.reviews : [],
+      bio: profile.bio || 'Generative AI creator.',
+      location: profile.location || user.location || 'India',
+      skills: profile.skills || ['AI Directing', 'Prompt Engineering'],
+      tools: profile.tools || ['Veo', 'Kling'],
+      hourlyRate: profile.hourlyRate || 12000,
+      avgTurnaround: profile.avgTurnaround || '48 Hours',
+      availableNow: profile.availableNow ?? true,
       isUserCreated: true,
     };
+    const newProfile = { isVerified: false, rating: 0, reviewCount: 0, completedProjects: 0, portfolio: [], reviews: [] };
+    let savedCreator = { ...newProfile, ...creatorToSave } as Creator;
 
     // Attempt MongoDB save
     const conn = await connectToDatabase();
     if (conn) {
       try {
-        await CreatorModel.findOneAndUpdate(
+        const doc = await CreatorModel.findOneAndUpdate(
           { id: creatorToSave.id },
-          { $set: creatorToSave },
-          { upsert: true, new: true }
-        );
+          { $set: creatorToSave, $setOnInsert: newProfile },
+          { upsert: true, returnDocument: 'after' }
+        ).lean();
+        if (doc) savedCreator = doc as any;
       } catch (dbErr: any) {
         console.error('MongoDB save error in creator registration:', dbErr);
         return NextResponse.json({
@@ -156,11 +141,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Always update runtime memory cache so UI reflects change immediately
-    memoryCache = [creatorToSave, ...memoryCache];
+    memoryCache = [savedCreator, ...memoryCache.filter((c) => c.id !== savedCreator.id)];
 
     return NextResponse.json({
       success: true,
-      creator: creatorToSave,
+      creator: savedCreator,
       message: 'Creator profile successfully registered in live marketplace database.',
     }, { status: 201 });
 

@@ -25,7 +25,7 @@ Thank you for your interest in contributing to GenCraft! Please review the guide
    # Run typecheck
    npx tsc --noEmit
 
-   # Run automated test matrix (97 tests)
+   # Run the tests
    npm test
 
    # Run production build

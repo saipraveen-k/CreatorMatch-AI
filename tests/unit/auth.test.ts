@@ -1,4 +1,4 @@
-import { registerUser, loginUser, hashPassword, generateSalt, isValidEmailFormat, validatePasswordPolicy } from '../../src/lib/userStore';
+import { registerUser, loginUser, isValidEmailFormat, validatePasswordPolicy } from '../../src/lib/userStore';
 
 export async function runAuthUnitTests(): Promise<{ passed: number; failed: number; tests: { name: string; pass: boolean; details?: string }[] }> {
   const tests: { name: string; pass: boolean; details?: string }[] = [];
@@ -18,8 +18,8 @@ export async function runAuthUnitTests(): Promise<{ passed: number; failed: numb
 
   // Test 2: Password Strength Policy Enforcement
   try {
-    const weak = validatePasswordPolicy('12345');
-    if (weak.valid) throw new Error('Short password (< 6 chars) was accepted');
+    const weak = validatePasswordPolicy('1234567');
+    if (weak.valid) throw new Error('Short password (< 8 chars) was accepted');
     const good = validatePasswordPolicy('GenCraft@2026');
     if (!good.valid) throw new Error('Valid password was rejected');
     tests.push({ name: 'Password Strength & Minimum Length Policy', pass: true });

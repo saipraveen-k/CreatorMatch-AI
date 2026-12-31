@@ -68,7 +68,7 @@ http://localhost:3000
 ```bash
 npm test
 ```
-Executes all 13 unit, integration, authorization, state machine, delivery check, and ML ranking test suites (`97/97 tests`).
+Runs all unit, integration, authorization, state machine, delivery check, and ML ranking tests against a temporary MongoDB. Your own database is never touched.
 
 ---
 

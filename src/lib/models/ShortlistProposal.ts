@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, Model } from 'mongoose';
 
 export interface IShortlistProposal extends Document {
   id: string;
+  brandId?: string;
   briefId: string;
   briefTitle: string;
   evaluatedCandidatesCount: number;
@@ -19,6 +20,7 @@ export interface IShortlistProposal extends Document {
 
 const ShortlistProposalSchema = new Schema<IShortlistProposal>({
   id: { type: String, required: true, unique: true, index: true },
+  brandId: { type: String, index: true },
   briefId: { type: String, required: true, index: true },
   briefTitle: { type: String, required: true },
   evaluatedCandidatesCount: { type: Number, default: 0 },

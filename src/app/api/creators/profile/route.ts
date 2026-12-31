@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { CreatorModel } from '@/lib/models/Creator';
 import { getAuthenticatedUser } from '@/lib/serverAuth';
 import { calculateProfileCompleteness } from '@/lib/profileCompleteness';
+import { pickProfileUpdates } from '@/lib/profileUpdates';
 import { MOCK_CREATORS } from '@/data/mockData';
 import { Creator } from '@/types';
 
@@ -98,33 +99,7 @@ export async function PUT(req: NextRequest) {
     const body = await req.json();
     const creatorId = user.id;
 
-    // Field-level sanitization and validation
-    const updates: Partial<Creator> = {};
-    if (typeof body.name === 'string' && body.name.trim().length > 0) updates.name = body.name.trim();
-    if (typeof body.headline === 'string') updates.headline = body.headline.trim();
-    if (typeof body.bio === 'string') updates.bio = body.bio.trim();
-    if (typeof body.specialization === 'string') updates.specialization = body.specialization.trim();
-    if (typeof body.location === 'string') updates.location = body.location.trim();
-    if (typeof body.handle === 'string') updates.handle = body.handle.trim();
-    if (typeof body.avatar === 'string' && body.avatar.trim().length > 0) updates.avatar = body.avatar.trim();
-    if (typeof body.coverImage === 'string') updates.coverImage = body.coverImage.trim();
-    if (typeof body.contactEmail === 'string') updates.contactEmail = body.contactEmail.trim();
-
-    if (Array.isArray(body.skills)) updates.skills = body.skills.map((s: any) => String(s).trim()).filter(Boolean);
-    if (Array.isArray(body.tools)) updates.tools = body.tools.map((t: any) => String(t).trim()).filter(Boolean);
-    if (Array.isArray(body.languages)) updates.languages = body.languages.map((l: any) => String(l).trim()).filter(Boolean);
-    if (Array.isArray(body.categories)) updates.categories = body.categories.map((c: any) => String(c).trim()).filter(Boolean);
-    if (Array.isArray(body.preferredProjectTypes)) updates.preferredProjectTypes = body.preferredProjectTypes.map((p: any) => String(p).trim()).filter(Boolean);
-    if (Array.isArray(body.productionWorkflows)) updates.productionWorkflows = body.productionWorkflows.map((w: any) => String(w).trim()).filter(Boolean);
-
-    if (typeof body.hourlyRate === 'number' && body.hourlyRate >= 0) updates.hourlyRate = body.hourlyRate;
-    if (typeof body.projectRate === 'number' && body.projectRate >= 0) updates.projectRate = body.projectRate;
-    if (typeof body.pricingModel === 'string') updates.pricingModel = body.pricingModel;
-    if (typeof body.avgTurnaround === 'string') updates.avgTurnaround = body.avgTurnaround;
-    if (typeof body.availableNow === 'boolean') updates.availableNow = body.availableNow;
-    if (typeof body.availability === 'boolean') updates.availability = body.availability;
-    if (typeof body.experience === 'string') updates.experience = body.experience;
-    if (typeof body.yearsOfExperience === 'string') updates.yearsOfExperience = body.yearsOfExperience;
+    const updates = pickProfileUpdates(body);
 
     const conn = await connectToDatabase();
     if (!conn) {
@@ -137,7 +112,7 @@ export async function PUT(req: NextRequest) {
     const updated = await CreatorModel.findOneAndUpdate(
       { id: creatorId },
       { $set: updates },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     ).lean();
 
     if (!updated) {

@@ -8,7 +8,7 @@ export type WorkplaceActionType =
   | 'REVIEW_DRAFT'         // Brand: Creator submitted draft, brand must review delivery check & give feedback (DRAFT_SUBMITTED)
   | 'SUBMIT_REVISION'      // Creator: Brand requested revision, new draft required (REVISION_REQUESTED / REVISION_IN_PROGRESS)
   | 'FINAL_APPROVAL'       // Brand: Final review stage, sign off required (FINAL_REVIEW)
-  | 'RELEASE_PAYMENT';     // Brand: Deliverable approved, release escrow/mark complete (DELIVERY_APPROVED)
+  | 'RELEASE_PAYMENT';     // Brand: Deliverable approved, mark complete (DELIVERY_APPROVED)
 
 export interface WorkplaceActionItem {
   id: string;                      // Stable action ID e.g. act-eng-123-REVIEW_PROPOSAL
@@ -230,7 +230,7 @@ export async function getPendingActionsForUser(
           engagementStatus: status,
           actionType: 'FINAL_APPROVAL',
           actionTitle: 'Final Deliverable Review & Approval',
-          actionDescription: 'All revisions resolved. Perform final sign-off to clear media and release escrow.',
+          actionDescription: 'All revisions resolved. Give the final sign-off to approve the delivery.',
           deadline: deadlineStr,
           budget: eng.proposedBudget,
           urgency: 'urgent',
@@ -239,7 +239,7 @@ export async function getPendingActionsForUser(
           createdAt: new Date(eng.updatedAt || eng.createdAt || Date.now()),
         });
       }
-      // Action: Delivery approved, release payment
+      // Action: Delivery approved, mark complete
       else if (status === 'DELIVERY_APPROVED') {
         actions.push({
           id: `act-${eng.id}-RELEASE_PAYMENT`,
@@ -251,12 +251,12 @@ export async function getPendingActionsForUser(
           counterpartyRole: 'creator',
           engagementStatus: status,
           actionType: 'RELEASE_PAYMENT',
-          actionTitle: 'Release Payment & Seal Campaign',
-          actionDescription: 'Delivery check verified and approved. Release escrow payment to complete engagement.',
+          actionTitle: 'Complete the campaign',
+          actionDescription: 'Delivery check verified and approved. Mark the engagement as complete.',
           deadline: deadlineStr,
           budget: eng.proposedBudget,
           urgency: 'normal',
-          ctaLabel: 'Release Escrow & Complete',
+          ctaLabel: 'Mark as complete',
           authorizedRole: 'brand',
           createdAt: new Date(eng.updatedAt || eng.createdAt || Date.now()),
         });

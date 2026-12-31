@@ -10,7 +10,6 @@ import { PortfolioModal } from '../components/PortfolioModal';
 import { HireModal } from '../components/HireModal';
 import { SavedModal } from '../components/SavedModal';
 import { AuthModal } from '../components/AuthModal';
-import { AuthGate } from '../components/AuthGate';
 import { ChatModal } from '../components/ChatModal';
 import { SystemAssistantModal } from '../components/SystemAssistantModal';
 import { ApiConfigModal } from '../components/ApiConfigModal';
@@ -27,7 +26,7 @@ import {
   SPECIALIZATION_OPTIONS 
 } from '../data/mockData';
 import { Creator, Brief, PortfolioItem, PageView, UserAccount, UserRole } from '../types';
-import { signOutAuthUser, subscribeToAuthState, fetchUserProfile } from '../lib/auth';
+import { clearStoredUser, fetchSessionUser, signInToDemo, signOutAuthUser } from '../lib/auth';
 import { searchCreators, SearchResult } from '../lib/search';
 import { 
   Search, 
@@ -56,16 +55,8 @@ import {
   Volume2
 } from 'lucide-react';
 
-const DEFAULT_BRAND_USER: UserAccount = {
-  id: 'user-brand-kaveri',
-  name: 'Kaveri Creative Studios',
-  email: 'campaigns@kaveristudios.in',
-  role: 'brand',
-  avatar: 'https://api.dicebear.com/7.x/identicon/svg?seed=KaveriStudios',
-  handle: '@kaveri_studios',
-  companyName: 'Kaveri Creative Studios (Bengaluru & Delhi)',
-  isVerified: true,
-};
+// Views other pages can open here with ?view=
+const LINKABLE_VIEWS: PageView[] = ['workspace', 'briefs-feed', 'brief-builder'];
 
 const POPULAR_FIELDS = [
   { label: '🏎️ Automotive & Speed', query: 'Automotive' },
@@ -94,7 +85,7 @@ export default function Home() {
   const [voiceBanner, setVoiceBanner] = useState<string | null>(null);
 
   // Auth & User State
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(DEFAULT_BRAND_USER);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [apiConfigModalOpen, setApiConfigModalOpen] = useState(false);
   const [groqKey, setGroqKey] = useState<string>('');
@@ -146,22 +137,12 @@ export default function Home() {
   // Restore session, API keys, theme from localStorage
   useEffect(() => {
     try {
-      const storedAuth = localStorage.getItem('gencraft_is_authenticated') || localStorage.getItem('createai_is_authenticated');
-      const storedUser = localStorage.getItem('gencraft_current_user') || localStorage.getItem('createai_current_user');
       const storedGroq = localStorage.getItem('gencraft_groq_key') || localStorage.getItem('createai_groq_key');
       const storedGemini = localStorage.getItem('gencraft_gemini_key') || localStorage.getItem('createai_gemini_key');
       const storedTheme = (localStorage.getItem('gencraft_theme') || localStorage.getItem('createai_theme')) as 'dark' | 'light' | null;
 
       if (storedGroq) setGroqKey(storedGroq);
       if (storedGemini) setGeminiKey(storedGemini);
-
-      if (storedAuth === 'true' && storedUser) {
-        setIsAuthenticated(true);
-        setCurrentUser(JSON.parse(storedUser));
-      } else {
-        // Requirement: website starts from the login page first
-        setIsAuthenticated(false);
-      }
 
       if (storedTheme === 'light' || storedTheme === 'dark') {
         setTheme(storedTheme);
@@ -177,9 +158,25 @@ export default function Home() {
       }
     } catch (e) {
       // LocalStorage fallback
-    } finally {
-      setAuthLoaded(true);
     }
+
+    // The server decides who is signed in; the copy kept in this browser is only for display.
+    let isMounted = true;
+    fetchSessionUser().then((user) => {
+      if (!isMounted) return;
+      if (user) {
+        setCurrentUser(user);
+        const requestedView = new URLSearchParams(window.location.search).get('view') as PageView | null;
+        if (requestedView && LINKABLE_VIEWS.includes(requestedView)) setCurrentView(requestedView);
+      } else {
+        clearStoredUser();
+      }
+      setIsAuthenticated(Boolean(user));
+      setAuthLoaded(true);
+    });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Fetch persisted marketplace data (creators and briefs) from MongoDB
@@ -305,32 +302,24 @@ export default function Home() {
     setIsAuthenticated(false);
     setIsGuestExploring(false);
     setCurrentUser(null);
-    try {
-      localStorage.removeItem('gencraft_is_authenticated');
-      localStorage.removeItem('gencraft_current_user');
-      localStorage.removeItem('createai_is_authenticated');
-      localStorage.removeItem('createai_current_user');
-    } catch (e) {}
+    setCurrentView('discovery');
     showToast('Signed out of GenCraft.');
   };
 
-  const handleSwitchRole = (newRole: UserRole) => {
-    if (!currentUser) return;
-    const updated: UserAccount = {
-      ...currentUser,
-      role: newRole,
-    };
-    setCurrentUser(updated);
-    try {
-      localStorage.setItem('gencraft_current_user', JSON.stringify(updated));
-    } catch (e) {}
-    showToast(`Switched active view to ${newRole.toUpperCase()} mode.`);
+  // Only the two sample accounts can swap; a real account has one role, set when it is created.
+  const handleSwitchRole = async (newRole: UserRole) => {
+    const { user, error } = await signInToDemo(newRole);
+    if (user) {
+      handleLoginSuccess(user);
+    } else {
+      showToast(error || 'Could not switch accounts.');
+    }
   };
 
-  // Live Sync Real Person Creators from /api/live-sync
+  // Adds sample creators from /api/live-sync
   const handleSyncLiveRealPersons = async () => {
     setIsSyncing(true);
-    showToast('Fetching live real-person Gen-AI creators...');
+    showToast('Adding sample creators...');
 
     try {
       const res = await fetch('/api/live-sync');
@@ -343,12 +332,12 @@ export default function Home() {
             const newOnly = data.creators.filter((c: Creator) => !existingIds.has(c.id) && !existingNames.has(c.name.trim().toLowerCase()));
             return [...newOnly, ...prev];
           });
-          showToast(`⚡ Successfully synced ${data.creators.length} real creators into the marketplace!`);
+          showToast(`Added ${data.creators.length} sample creators.`);
         }
       }
     } catch (err) {
-      console.error('Error syncing real creators:', err);
-      showToast('Live sync completed.');
+      console.error('Error adding sample creators:', err);
+      showToast('Could not add sample creators. Please try again.');
     } finally {
       setIsSyncing(false);
     }
@@ -402,6 +391,11 @@ export default function Home() {
 
   // Direct Hire Modal trigger
   const handleHireDirect = (creator: Creator) => {
+    if (currentUser?.role !== 'brand') {
+      showToast('Sign in with a brand account to send an offer.');
+      if (!currentUser) setAuthModalOpen(true);
+      return;
+    }
     setHiringCreator(creator);
   };
 
@@ -580,9 +574,9 @@ export default function Home() {
               {/* Vetted Talent Badge */}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-xs font-medium mb-4">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>Enterprise Generative AI Creator Directory</span>
+                <span>Generative AI Creator Directory</span>
                 <span className="text-zinc-600">•</span>
-                <span className="text-zinc-300 font-mono text-[11px]">Audited Workflows</span>
+                <span className="text-zinc-300 font-mono text-[11px]">Clear workflows</span>
               </div>
 
               {/* Title */}
@@ -591,7 +585,7 @@ export default function Home() {
               </h1>
               
               <p className="text-sm sm:text-base text-zinc-400 mt-3.5 max-w-2xl mx-auto leading-relaxed">
-                Directly commission vetted AI filmmakers, 3D animators, and visual artists with audited generation pipelines, seed verification, and full commercial buyout rights.
+                Find AI filmmakers, 3D animators and visual artists, see how they work, and agree the terms in one place.
               </p>
             </FadeInSection>
 
@@ -898,7 +892,7 @@ export default function Home() {
                 
                 <div className="hidden sm:flex items-center gap-2 text-zinc-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="font-mono text-[11px]">Workflows Audited For Commercial IP</span>
+                  <span className="font-mono text-[11px]">Usage rights agreed per project</span>
                 </div>
               </div>
 
@@ -1167,7 +1161,7 @@ export default function Home() {
             </div>
             <span className="font-semibold text-zinc-200 text-xs">GenCraft</span>
             <span className="text-zinc-700">•</span>
-            <span>Enterprise Generative AI Creator Platform</span>
+            <span>Generative AI Creator Platform</span>
           </div>
           <div className="flex items-center gap-5 text-xs text-zinc-400">
             <button onClick={() => setCurrentView('discovery')} className="hover:text-white transition-colors">Discover</button>

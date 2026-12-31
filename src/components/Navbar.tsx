@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { isDemoAccount } from '../lib/demoAccounts';
 import { PageView, UserAccount, UserRole } from '../types';
 import { 
   Plus, 
@@ -71,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center justify-between h-16">
           
           {/* Left: Clean Brand Logo */}
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-4 xl:gap-8">
             <button 
               onClick={() => onNavigate('discovery')}
               className="flex items-center gap-2.5 focus:outline-none group"
@@ -86,18 +87,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="text-[10px] font-medium tracking-wide px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">
                   PRO
                 </span>
-                <span className="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-medium text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Public Access • Lifetime Free
-                </span>
               </div>
             </button>
 
             {/* Center-Left: Primary Navigation Tabs */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-1 whitespace-nowrap">
               <button
                 onClick={() => onNavigate('discovery')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   currentView === 'discovery' || currentView === 'profile'
                     ? 'text-white bg-zinc-800/90'
                     : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
@@ -108,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               <button
                 onClick={() => onNavigate('briefs-feed')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   currentView === 'briefs-feed'
                     ? 'text-white bg-zinc-800/90'
                     : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
@@ -120,21 +117,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </button>
 
-              <button
-                onClick={() => onNavigate('brief-builder')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  currentView === 'brief-builder'
-                    ? 'text-white bg-zinc-800/90'
-                    : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
-                }`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Post a Brief</span>
-              </button>
+              {currentUser?.role !== 'creator' && (
+                <button
+                  onClick={() => onNavigate('brief-builder')}
+                  className={`flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    currentView === 'brief-builder'
+                      ? 'text-white bg-zinc-800/90'
+                      : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
+                  }`}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Post a Brief</span>
+                </button>
+              )}
 
               <button
                 onClick={() => onNavigate('workspace')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   currentView === 'workspace'
                     ? 'text-white bg-zinc-800/90'
                     : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
@@ -142,15 +141,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <FolderKanban className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Workspace</span>
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                  Round 2
-                </span>
               </button>
 
               {currentUser?.role === 'creator' && (
                 <button
                   onClick={() => onNavigate('creator-profile')}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     currentView === 'creator-profile'
                       ? 'text-white bg-zinc-800/90'
                       : 'text-zinc-400 hover:text-white hover:bg-zinc-800/40'
@@ -185,17 +181,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onSyncLiveRealPersons}
               disabled={isSyncing}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 border border-zinc-800 transition-colors disabled:opacity-50"
-              title="Sync fresh real-person creators from live data"
+              title="Add a few sample creators to the list"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-zinc-200' : ''}`} />
-              <span className="text-[11px]">{isSyncing ? 'Syncing...' : 'Sync Data'}</span>
+              <span className="hidden xl:inline text-[11px] whitespace-nowrap">{isSyncing ? 'Adding...' : 'Add samples'}</span>
             </button>
 
             {/* Saved Shortlist Bookmark */}
             <button
               onClick={onOpenSavedModal}
               className="relative p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/60 border border-zinc-800 transition-colors"
-              title="Shortlisted Creators"
+              title="Saved creators" aria-label="Saved creators"
             >
               <Bookmark className="w-3.5 h-3.5" />
               {savedCount > 0 && (
@@ -210,7 +206,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={onOpenChat}
                 className="relative p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800/60 border border-zinc-800 transition-colors"
-                title="Client ⇄ Creator Direct Messages"
+                title="Messages" aria-label="Messages"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-zinc-950" />
@@ -222,7 +218,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={onOpenSystemAssistant}
                 className="p-2 rounded-lg text-emerald-400 hover:text-white hover:bg-zinc-800/60 border border-zinc-800 transition-colors flex items-center justify-center"
-                title="Open GenCraft Gemini System Assistant"
+                title="Open the help assistant" aria-label="Open the help assistant"
               >
                 <Camera className="w-3.5 h-3.5" />
               </button>
@@ -238,12 +234,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => setProfileOpen(!profileOpen)}
                   className="flex items-center gap-2 p-1 pl-2.5 pr-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-all text-left focus:outline-none"
                 >
-                  <div className="flex flex-col text-right">
-                    <span className="text-xs font-semibold text-white leading-tight">
+                  <div className="hidden xl:flex flex-col text-right max-w-[160px] whitespace-nowrap">
+                    <span className="text-xs font-semibold text-white leading-tight truncate">
                       {currentUser.name}
                     </span>
                     <span className="text-[10px] text-zinc-400 font-medium capitalize">
-                      {currentUser.role === 'creator' ? 'Creator Account' : 'Enterprise Client'}
+                      {currentUser.role === 'creator' ? 'Creator account' : 'Brand account'}
                     </span>
                   </div>
 
@@ -267,7 +263,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-medium uppercase text-[9px]">
                           Role: {currentUser.role}
                         </span>
-                        <button
+                        {isDemoAccount(currentUser.id) && <button
                           onClick={() => {
                             onSwitchRole(currentUser.role === 'creator' ? 'brand' : 'creator');
                             setProfileOpen(false);
@@ -276,7 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         >
                           <ArrowRightLeft className="w-3 h-3" />
                           <span>Switch Role</span>
-                        </button>
+                        </button>}
                       </div>
                     </div>
 
@@ -346,7 +342,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-2">
             <button
               onClick={onOpenAuthModal}
               className="px-2.5 py-1 rounded bg-zinc-800 text-white text-xs font-medium"
@@ -366,7 +362,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-zinc-800 bg-zinc-950 px-4 py-3 space-y-2">
+        <div className="lg:hidden border-t border-zinc-800 bg-zinc-950 px-4 py-3 space-y-2">
           <button
             onClick={() => {
               onNavigate('discovery');

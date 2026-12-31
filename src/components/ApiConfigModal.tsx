@@ -29,20 +29,13 @@ export const ApiConfigModal: React.FC<ApiConfigModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // STRICT ROLE RESTRICTION: Never render for creator accounts
-  if (!isOpen || currentUser?.role !== 'brand') {
-    return null;
-  }
-
   // Fetch current server-side configuration status
   useEffect(() => {
     if (!isOpen || currentUser?.role !== 'brand') return;
 
     const fetchConfig = async () => {
       try {
-        const res = await fetch(`/api/ai/config?brandId=${encodeURIComponent(currentUser.id)}&role=brand`, {
-          headers: { 'x-user-role': 'brand' }
-        });
+        const res = await fetch('/api/ai/config');
         const data = await res.json();
         if (data.success) {
           if (data.groqMasked) setGroqMasked(data.groqMasked);
@@ -55,6 +48,11 @@ export const ApiConfigModal: React.FC<ApiConfigModalProps> = ({
 
     fetchConfig();
   }, [isOpen, currentUser]);
+
+  // Only brands have AI settings. This stays below the hooks, which must run on every render.
+  if (!isOpen || currentUser?.role !== 'brand') {
+    return null;
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,13 +75,8 @@ export const ApiConfigModal: React.FC<ApiConfigModalProps> = ({
       // 2. Persist to authoritative server-side API with role check
       const res = await fetch('/api/ai/config', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-role': currentUser?.role || 'brand',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          brandId: currentUser.id,
-          role: currentUser.role,
           groqKey: currentGroqKey,
           geminiKey: currentGeminiKey,
         }),
@@ -244,7 +237,7 @@ export const ApiConfigModal: React.FC<ApiConfigModalProps> = ({
           <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 flex items-start gap-2">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
             <span>
-              Credentials are encrypted and isolated to your brand organization. If left unconfigured, GenCraft utilizes its deterministic neural engine.
+              Your keys are used only for your own brand and are kept until the server restarts. Without them, GenCraft uses its built-in brief writer.
             </span>
           </div>
 

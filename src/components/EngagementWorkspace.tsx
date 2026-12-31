@@ -104,8 +104,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
     setIsActionsLoading(true);
     setActionsError(null);
     try {
-      const userId = currentUser?.id || '';
-      const res = await fetch(`/api/workplace/actions?userId=${encodeURIComponent(userId)}&role=${encodeURIComponent(activeRole)}`);
+      const res = await fetch('/api/workplace/actions');
       if (res.ok) {
         const data = await res.json();
         setPendingActions(data.actions || []);
@@ -124,10 +123,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
   const fetchEngagements = async () => {
     setIsLoading(true);
     try {
-      const url = currentUser?.role === 'creator'
-        ? `/api/engagements?creatorId=${encodeURIComponent(currentUser.id)}`
-        : (currentUser?.role === 'brand' ? `/api/engagements?brandId=${encodeURIComponent(currentUser.id)}` : '/api/engagements');
-      const res = await fetch(url);
+      const res = await fetch('/api/engagements');
       if (res.ok) {
         const data = await res.json();
         const engList: EngagementRecord[] = data.engagements || [];
@@ -211,17 +207,11 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
     setIsActionLoading(true);
 
     try {
-      const actorId = currentUser?.id || (activeRole === 'creator' ? selectedEngagement.creatorId : selectedEngagement.brandId);
-      const actorName = currentUser?.name || (activeRole === 'creator' ? selectedEngagement.creatorName : selectedEngagement.brandName);
-
       const res = await fetch(`/api/engagements/${selectedEngagement.id}/transition`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           targetState,
-          actorRole: activeRole,
-          actorId,
-          actorName,
           ...additionalPayload,
         }),
       });
@@ -258,12 +248,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          actorId: currentUser?.id,
-          actorName: currentUser?.name,
-          actorRole: activeRole,
-          confirmedBudget: selectedEngagement.proposedBudget,
           confirmedDeadline: '3 Days',
-          maxRevisionRounds: selectedEngagement.maxRevisions || 2,
         }),
       });
 
@@ -297,8 +282,6 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          uploaderId: currentUser?.id || selectedEngagement.creatorId,
-          uploaderName: currentUser?.name || selectedEngagement.creatorName,
           aspectRatio: ratio,
           durationSeconds: durationSec,
           generationNotes: draftNotes || 'Keyframe generated in Flux.1 -> High-speed camera trajectory in Veo -> Dynamic motion in Kling.',
@@ -339,9 +322,6 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
           versionId: selectedVersion.id,
           comment: newFeedbackComment.trim(),
           timestampOffset: Number(newFeedbackOffset) || 0,
-          authorId: currentUser?.id || selectedEngagement.brandId,
-          authorName: currentUser?.name || selectedEngagement.brandName,
-          authorRole: activeRole,
         }),
       });
 
@@ -365,9 +345,6 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           feedbackId,
-          actorId: currentUser?.id,
-          actorName: currentUser?.name,
-          actorRole: activeRole,
           resolvedInVersion: selectedEngagement.currentVersionNumber,
         }),
       });
@@ -597,7 +574,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
               <Check className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h4 className="text-xs font-semibold text-zinc-200">You're all caught up</h4>
+              <h4 className="text-xs font-semibold text-zinc-200">You&rsquo;re all caught up</h4>
               <p className="text-[11px] text-zinc-500">No pending actions require your attention right now.</p>
             </div>
           </div>
@@ -643,7 +620,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                 <div className="flex items-center justify-between pt-1">
                   {act.budget ? (
                     <span className="text-xs font-mono font-bold text-emerald-400">
-                      ₹{act.budget.toLocaleString('en-IN')}
+                      {typeof act.budget === 'number' ? `₹${act.budget.toLocaleString('en-IN')}` : act.budget}
                     </span>
                   ) : <span />}
                   <button
@@ -707,9 +684,9 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
               </p>
             </div>
 
-            {/* Budget & Escrow Card */}
+            {/* Budget Card */}
             <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
-              <span className="text-[10px] font-mono uppercase text-zinc-500">Budget & Escrow</span>
+              <span className="text-[10px] font-mono uppercase text-zinc-500">Budget</span>
               <div className="flex items-center justify-between">
                 <span className="text-base font-bold text-white font-mono">
                   {selectedEngagement.proposedBudget}
@@ -717,7 +694,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                 <Award className="w-4 h-4 text-zinc-400" />
               </div>
               <p className="text-[11px] text-zinc-400">
-                Protected via milestone release protocol.
+                Agreed between the brand and the creator.
               </p>
             </div>
 
@@ -779,7 +756,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                     <>
                       <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
                       <span className="text-xs font-semibold text-zinc-400">Proposal Declined:</span>
-                      <span className="text-xs text-zinc-500">Creator declined: "{selectedEngagement.declineReason || 'Schedule conflict'}".</span>
+                      <span className="text-xs text-zinc-500">Creator declined: &ldquo;{selectedEngagement.declineReason || 'No reason given'}&rdquo;.</span>
                     </>
                   ) : (
                     <>
@@ -878,7 +855,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                   className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-colors"
                 >
                   <Award className="w-4 h-4" />
-                  <span>Release Escrow & Complete</span>
+                  <span>Mark as complete</span>
                 </button>
               )}
             </div>
@@ -979,7 +956,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                   {/* Core Terms Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     
-                    {/* Budget & Escrow */}
+                    {/* Budget */}
                     <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-850 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-mono uppercase text-zinc-500">Commission Budget</span>
@@ -1042,13 +1019,13 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                             </div>
                             <div className="text-right shrink-0">
                               <span className="font-mono text-xs font-semibold text-emerald-400 block">{m.amount}</span>
-                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 font-mono">{m.status}</span>
+                              <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 font-mono">{m.status === 'In Escrow' ? 'In progress' : m.status}</span>
                             </div>
                           </div>
                         ))
                       ) : (
                         <div className="col-span-2 p-3 rounded-xl bg-zinc-950 border border-zinc-850 text-xs text-zinc-500">
-                          Not specified (Standard 50% upfront escrow / 50% final deliverable clearance).
+                          No milestones set.
                         </div>
                       )}
                     </div>
@@ -1406,7 +1383,7 @@ export const EngagementWorkspace: React.FC<EngagementWorkspaceProps> = ({
                     <FileText className="w-4 h-4 text-zinc-400" />
                     <h3 className="font-semibold text-white text-sm">Confirmed Terms & Scope</h3>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-400">Audited Contract</span>
+                  <span className="text-[11px] font-mono text-emerald-400">Agreed terms</span>
                 </div>
 
                 <div className="space-y-2 text-xs">

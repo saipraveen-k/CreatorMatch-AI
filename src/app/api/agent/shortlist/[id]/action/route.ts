@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getShortlistProposals, saveShortlistProposal, recordAudit } from '@/lib/engagementStore';
+import { requireUser } from '@/lib/serverAuth';
 import { AutoShortlistProposal } from '@/types';
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
+    const { user, denied } = await requireUser(req, 'brand');
+    if (denied) return denied;
 
     const action: 'ACCEPTED' | 'EDITED' | 'REJECTED' = body.action;
     if (!action || !['ACCEPTED', 'EDITED', 'REJECTED'].includes(action)) {
@@ -19,7 +22,7 @@ export async function POST(
     }
 
     const proposals = await getShortlistProposals();
-    const proposal = proposals.find((p: AutoShortlistProposal) => p.id === id);
+    const proposal = proposals.find((p: AutoShortlistProposal) => p.id === id && p.brandId === user.id);
 
     if (!proposal) {
       return NextResponse.json({
@@ -41,8 +44,8 @@ export async function POST(
 
     await recordAudit(
       `SHORTLIST_PROPOSAL_${action}`,
-      body.actorId || 'brand-user',
-      body.actorName || 'Brand Director',
+      user.id,
+      user.name,
       'brand',
       {
         proposalId: id,

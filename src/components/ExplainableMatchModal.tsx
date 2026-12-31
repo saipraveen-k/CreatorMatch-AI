@@ -53,7 +53,7 @@ export const ExplainableMatchModal: React.FC<ExplainableMatchModalProps> = ({
       if (data.proposal) {
         setAgentProposal(data.proposal);
       } else {
-        setAgentActionStatus(data.error || 'Agent completed evaluation.');
+        setAgentActionStatus(data.error?.message || 'The shortlist could not be created.');
       }
     } catch {
       setAgentActionStatus('Agent execution failed. Please verify API connectivity.');
@@ -69,14 +69,16 @@ export const ExplainableMatchModal: React.FC<ExplainableMatchModalProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action,
-          notes: action === 'approve' ? 'Brand accepted autonomous recommendation.' : 'Brand dismissed proposal.'
+          action: action === 'approve' ? 'ACCEPTED' : 'REJECTED',
+          decisionNotes: action === 'approve' ? 'Brand accepted autonomous recommendation.' : 'Brand dismissed proposal.'
         })
       });
       const data = await res.json();
       if (data.proposal) {
         setAgentProposal(data.proposal);
-        setAgentActionStatus(action === 'approve' ? 'Shortlist approved and persisted! Candidates queued for outreach.' : 'Proposal dismissed.');
+        setAgentActionStatus(action === 'approve' ? 'Shortlist approved and saved.' : 'Proposal dismissed.');
+      } else {
+        setAgentActionStatus(data.error?.message || 'Your decision could not be saved.');
       }
     } catch {
       setAgentActionStatus('Action could not be persisted.');

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Creator, PortfolioItem, UserAccount, PageView, UserRole } from '../../../types';
+import { fetchSessionUser, signInToDemo, signOutAuthUser } from '../../../lib/auth';
 import { CreatorProfile } from '../../../components/CreatorProfile';
 import { PortfolioModal } from '../../../components/PortfolioModal';
 import { HireModal } from '../../../components/HireModal';
@@ -32,10 +33,9 @@ export default function PublicCreatorProfilePage() {
     try {
       const savedTheme = localStorage.getItem('gencraft_theme') as 'dark' | 'light' | null;
       if (savedTheme) setTheme(savedTheme);
-
-      const storedUser = localStorage.getItem('gencraft_current_user');
-      if (storedUser) setCurrentUser(JSON.parse(storedUser));
     } catch (e) {}
+
+    fetchSessionUser().then(setCurrentUser);
 
     const fetchCreator = async () => {
       if (!id) return;
@@ -121,15 +121,13 @@ export default function PublicCreatorProfilePage() {
         onOpenApiConfig={() => {}}
         onSyncLiveRealPersons={() => {}}
         isSyncing={false}
-        onLogout={() => {
-          try {
-            localStorage.removeItem('gencraft_is_authenticated');
-            localStorage.removeItem('gencraft_current_user');
-          } catch (e) {}
+        onLogout={async () => {
+          await signOutAuthUser();
           router.push('/');
         }}
-        onSwitchRole={(newRole: UserRole) => {
-          if (currentUser) setCurrentUser({ ...currentUser, role: newRole });
+        onSwitchRole={async (newRole: UserRole) => {
+          const { user } = await signInToDemo(newRole);
+          if (user) setCurrentUser(user);
         }}
         theme={theme}
         onToggleTheme={handleToggleTheme}

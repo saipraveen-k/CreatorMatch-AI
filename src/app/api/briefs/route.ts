@@ -1,10 +1,11 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '../../../lib/mongodb';
 import { BriefModel } from '../../../lib/models/Brief';
 import { CreatorModel } from '../../../lib/models/Creator';
 import { INITIAL_BRIEFS, MOCK_CREATORS } from '../../../data/mockData';
 import { Brief } from '../../../types';
-import { getAuthenticatedUser } from '../../../lib/serverAuth';
+import { getAuthenticatedUser, requireUser } from '../../../lib/serverAuth';
 import { saveEngagement } from '../../../lib/engagementStore';
 
 let memoryCache: Brief[] = [...INITIAL_BRIEFS];
@@ -39,11 +40,9 @@ export async function GET(req: NextRequest) {
       // Direct query for a specific creator's assignments
       dbQuery.assignedCreatorId = assignedTo;
 
-      // If user is authenticated as an unrelated creator, they can only see public assignments
-      if (authUser?.role === 'creator' && authUser.id !== assignedTo) {
-        dbQuery.visibility = 'public';
-      } else if (!authUser) {
-        dbQuery.visibility = 'public';
+      // Only the creator it is assigned to, and the brand that wrote it, may see a private one
+      if (authUser?.id !== assignedTo) {
+        dbQuery.$or = [{ visibility: 'public' }, ...(authUser ? [{ brandId: authUser.id }] : [])];
       }
     } else if (brandIdParam) {
       dbQuery.brandId = brandIdParam;
@@ -131,7 +130,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const authUser = await getAuthenticatedUser(req);
+    const { user: authUser, denied } = await requireUser(req, 'brand');
+    if (denied) return denied;
     const body: Partial<Brief> & { [key: string]: any } = await req.json();
 
     // Input Validation
@@ -150,11 +150,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Canonical Brand Identity Resolution
-    const resolvedBrandId = authUser?.id || body.brandId || 'user-brand-kaveri';
-    const resolvedBrandName = authUser?.companyName || authUser?.name || body.brandName || 'Kaveri Creative Studios';
-    const resolvedBrandAvatar = authUser?.avatar || body.brandAvatar || 'https://api.dicebear.com/7.x/identicon/svg?seed=KaveriStudios';
+    const resolvedBrandId = authUser.id;
+    const resolvedBrandName = authUser.companyName || authUser.name;
+    const resolvedBrandAvatar = authUser.avatar;
 
-    const briefId = body.id || `brief-${Date.now()}`;
+    const briefId = `brief-${crypto.randomUUID()}`;
 
     // Assigned Creator Resolution
     let assignedCreatorId = body.assignedCreatorId || undefined;

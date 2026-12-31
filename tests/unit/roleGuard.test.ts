@@ -1,9 +1,12 @@
 import { saveBrandAiKeys, getBrandAiKeys, getEffectiveAiKeys, maskApiKey } from '../../src/lib/aiConfigStore';
 import { GET, POST } from '../../src/app/api/ai/config/route';
-import { NextRequest } from 'next/server';
+import { request, signUp } from '../helpers';
 
 export async function runRoleGuardUnitTests(): Promise<{ passed: number; failed: number; tests: { name: string; pass: boolean; details?: string }[] }> {
   const tests: { name: string; pass: boolean; details?: string }[] = [];
+
+  const brand = await signUp('brand');
+  const creator = await signUp('creator');
 
   // Test 1: Brand role can save and retrieve custom AI inference keys
   try {
@@ -68,12 +71,7 @@ export async function runRoleGuardUnitTests(): Promise<{ passed: number; failed:
 
   // Test 5: Server-Side API Role Guard Rejects Creator GET Request with 403 Forbidden
   try {
-    const req = new NextRequest('http://localhost:3000/api/ai/config?role=creator&brandId=test', {
-      method: 'GET',
-      headers: {
-        'x-user-role': 'creator',
-      },
-    });
+    const req = request('/api/ai/config', { token: creator.token });
 
     const res = await GET(req);
     if (res.status !== 403) {
@@ -90,17 +88,12 @@ export async function runRoleGuardUnitTests(): Promise<{ passed: number; failed:
 
   // Test 6: Server-Side API Role Guard Rejects Creator POST Request with 403 Forbidden
   try {
-    const req = new NextRequest('http://localhost:3000/api/ai/config', {
+    const req = request('/api/ai/config', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-role': 'creator',
-      },
-      body: JSON.stringify({
-        brandId: 'hacked-brand',
-        role: 'creator',
+      token: creator.token,
+      body: {
         groqKey: 'gsk_maliciousKey12345678',
-      }),
+      },
     });
 
     const res = await POST(req);
@@ -114,17 +107,12 @@ export async function runRoleGuardUnitTests(): Promise<{ passed: number; failed:
 
   // Test 7: API Input Validation Rejects Malformed Groq Key (Must start with gsk_)
   try {
-    const req = new NextRequest('http://localhost:3000/api/ai/config', {
+    const req = request('/api/ai/config', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-role': 'brand',
-      },
-      body: JSON.stringify({
-        brandId: 'brand-valid',
-        role: 'brand',
+      token: brand.token,
+      body: {
         groqKey: 'invalid_prefix_key_12345678',
-      }),
+      },
     });
 
     const res = await POST(req);
@@ -138,17 +126,12 @@ export async function runRoleGuardUnitTests(): Promise<{ passed: number; failed:
 
   // Test 8: API Input Validation Rejects Malformed Gemini Key (Must start with AIzaSy)
   try {
-    const req = new NextRequest('http://localhost:3000/api/ai/config', {
+    const req = request('/api/ai/config', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-role': 'brand',
-      },
-      body: JSON.stringify({
-        brandId: 'brand-valid',
-        role: 'brand',
+      token: brand.token,
+      body: {
         geminiKey: 'wrongPrefixKey_12345678',
-      }),
+      },
     });
 
     const res = await POST(req);
@@ -162,18 +145,13 @@ export async function runRoleGuardUnitTests(): Promise<{ passed: number; failed:
 
   // Test 9: Brand Can Successfully Update and Receive Masked Secrets
   try {
-    const req = new NextRequest('http://localhost:3000/api/ai/config', {
+    const req = request('/api/ai/config', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-role': 'brand',
-      },
-      body: JSON.stringify({
-        brandId: `brand-brand-${Date.now()}`,
-        role: 'brand',
+      token: brand.token,
+      body: {
         groqKey: 'gsk_secretGroqKey998877665544',
         geminiKey: 'AIzaSySecretGeminiKey1122334455',
-      }),
+      },
     });
 
     const res = await POST(req);

@@ -107,7 +107,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({
                           <span>Verified AI Pipeline</span>
                         </div>
                         <p className="text-zinc-300 text-[11px] leading-relaxed">
-                          Audited seeds, clean checkpoints, and guaranteed commercial buyout safety.
+                          This creator has listed their tools, workflow and usage rights.
                         </p>
                       </div>
                     )}
@@ -122,7 +122,7 @@ export const CreatorCard: React.FC<CreatorCardProps> = ({
               <div className="flex items-center gap-2 text-[11px] text-zinc-500 mt-1">
                 <span className="flex items-center gap-0.5 font-medium text-zinc-300">
                   <Star className="w-3 h-3 fill-zinc-300 text-zinc-300" />
-                  {creator.rating}
+                  {creator.reviewCount ? creator.rating : 'New'}
                 </span>
                 <span>•</span>
                 <span>{creator.completedProjects} campaigns</span>

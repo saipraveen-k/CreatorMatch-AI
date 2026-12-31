@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  getEngagementById,
   updateEngagement,
   getVersions,
   saveVersion,
@@ -11,14 +10,19 @@ import { inspectBinaryBuffer, runDeliveryCheck, calculateAspectRatioString } fro
 import { BriefModel } from '@/lib/models/Brief';
 import { INITIAL_BRIEFS } from '@/data/mockData';
 import { DeliverableVersion, Brief } from '@/types';
+import { apiError, requireParticipant } from '@/lib/serverAuth';
+import { validateEngagementTransition } from '@/lib/stateMachine';
 import crypto from 'crypto';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
+    const { denied } = await requireParticipant(req, id);
+    if (denied) return denied;
+
     const versions = await getVersions(id);
     return NextResponse.json({ success: true, count: versions.length, versions });
   } catch (err: any) {
@@ -31,18 +35,18 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
 
-    const engagement = await getEngagementById(id);
-    if (!engagement) {
-      return NextResponse.json({
-        success: false,
-        error: { code: 'NOT_FOUND', message: `Engagement with ID "${id}" was not found.` }
-      }, { status: 404 });
+    const { user, engagement, denied } = await requireParticipant(req, id, 'creator');
+    if (denied) return denied;
+
+    const allowed = validateEngagementTransition(engagement, 'DRAFT_SUBMITTED', 'creator');
+    if (!allowed.allowed || engagement.status === 'DRAFT_SUBMITTED') {
+      return apiError(409, 'INVALID_STATE_TRANSITION', allowed.error || 'The last draft is still waiting for the brand to review it.');
     }
 
     // Resolve brief for technical delivery requirements
@@ -98,8 +102,8 @@ export async function POST(
       fileName: body.fileName || `${engagement.projectTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_v${nextVersionNumber}.mp4`,
       fileSize: extractedMetadata.fileSizeBytes || 14500000,
       fileChecksum: extractedMetadata.checksumSha256 || 'sha256-verified',
-      uploaderId: body.uploaderId || engagement.creatorId,
-      uploaderName: body.uploaderName || engagement.creatorName,
+      uploaderId: user.id,
+      uploaderName: user.name,
       submittedAt: new Date().toISOString(),
       generationNotes: body.generationNotes || 'Keyframe prompting via Flux.1 -> Camera trajectory via Veo -> Physics motion synthesis in Kling.',
       status: 'UNDER_REVIEW',

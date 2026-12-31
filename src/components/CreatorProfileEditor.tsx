@@ -136,10 +136,10 @@ export const CreatorProfileEditor: React.FC<CreatorProfileEditorProps> = ({
           pricingModel: 'Hourly / Milestone',
           avgTurnaround: '48 Hours',
           availableNow: true,
-          isVerified: currentUser.isVerified ?? true,
-          rating: 5.0,
-          reviewCount: 3,
-          completedProjects: 8,
+          isVerified: currentUser.isVerified ?? false,
+          rating: 0,
+          reviewCount: 0,
+          completedProjects: 0,
           commercialUse: 'Full Buyout',
           portfolio: [],
         };
@@ -1085,7 +1085,7 @@ export const CreatorProfileEditor: React.FC<CreatorProfileEditorProps> = ({
                 <div className="flex items-center justify-between">
                   <div>
                     <label className="text-xs font-semibold text-white block">Availability Status</label>
-                    <p className="text-[11px] text-zinc-400">Display "Available Now" badge to brands browsing marketplace.</p>
+                    <p className="text-[11px] text-zinc-400">Display &ldquo;Available Now&rdquo; badge to brands browsing marketplace.</p>
                   </div>
 
                   <button
