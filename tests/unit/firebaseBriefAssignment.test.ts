@@ -11,6 +11,7 @@ import { GET as getEngagementHandler } from '../../src/app/api/engagements/[id]/
 import { DELETE as deletePortfolioItemHandler } from '../../src/app/api/creators/portfolio/[itemId]/route';
 import { POST as uploadHandler } from '../../src/app/api/upload/route';
 import { Brief, EngagementRecord } from '../../src/types';
+import { request, signUp } from '../helpers';
 
 export interface TestResult {
   name: string;
@@ -52,6 +53,7 @@ export async function runFirebaseBriefAssignmentTests(): Promise<{ tests: TestRe
   const testFirebaseUid = `firebase_uid_creator_${timestamp}`;
   const testCreatorEmail = `arjun.studio.${timestamp}@gencraft.ai`;
   const testCreatorName = `Arjun Verma Studio ${timestamp}`;
+  let creatorToken: string | undefined;
 
   try {
     await connectToDatabase();
@@ -61,8 +63,8 @@ export async function runFirebaseBriefAssignmentTests(): Promise<{ tests: TestRe
       email: testCreatorEmail,
       password: 'SecurePassword123!',
       role: 'creator',
-      id: testFirebaseUid,
-    });
+    }, { id: testFirebaseUid });
+    creatorToken = registeredResult.token;
 
     const userInDb = await UserModel.findOne({ id: testFirebaseUid });
     const creatorInDb = await CreatorModel.findOne({ id: testFirebaseUid });
@@ -295,7 +297,6 @@ export async function runFirebaseBriefAssignmentTests(): Promise<{ tests: TestRe
   try {
     const testEngId = `eng_isolation_${timestamp}`;
     const targetCreatorId = `creator_alpha_${timestamp}`;
-    const unrelatedCreatorId = `creator_beta_${timestamp}`;
     const authorBrandId = `brand_prime_${timestamp}`;
 
     const newEng: EngagementRecord = {
@@ -317,10 +318,11 @@ export async function runFirebaseBriefAssignmentTests(): Promise<{ tests: TestRe
     await saveEngagement(newEng);
 
     // Unrelated creator calls GET /api/engagements/[id]
-    const unauthReq = new NextRequest(`http://localhost:3000/api/engagements/${testEngId}`, {
-      headers: { 'x-user-id': unrelatedCreatorId }
-    });
-    const res = await getEngagementHandler(unauthReq, { params: { id: testEngId } });
+    const outsider = await signUp('creator');
+    const res = await getEngagementHandler(
+      request(`/api/engagements/${testEngId}`, { token: outsider.token }),
+      { params: Promise.resolve({ id: testEngId }) }
+    );
 
     const pass = res.status === 403;
     tests.push({
@@ -340,11 +342,10 @@ export async function runFirebaseBriefAssignmentTests(): Promise<{ tests: TestRe
   // TEST 9: Portfolio Deletion Honesty (Non-existent item returns 404, not false success)
   // =========================================================================
   try {
-    const req = new NextRequest(`http://localhost:3000/api/creators/portfolio/non_existent_item_999`, {
-      method: 'DELETE',
-      headers: { 'x-user-id': testFirebaseUid }
-    });
-    const res = await deletePortfolioItemHandler(req, { params: { itemId: 'non_existent_item_999' } });
+    const res = await deletePortfolioItemHandler(
+      request('/api/creators/portfolio/non_existent_item_999', { method: 'DELETE', token: creatorToken }),
+      { params: Promise.resolve({ itemId: 'non_existent_item_999' }) }
+    );
 
     const pass = res.status === 404;
     tests.push({

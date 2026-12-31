@@ -828,7 +828,7 @@ export const BriefBuilder: React.FC<BriefBuilderProps> = ({
 
             <div className="pt-2 text-[11px] text-zinc-400 bg-zinc-950 p-2.5 rounded-xl border border-zinc-850 flex items-center gap-2">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>Includes escrow protection & commercial copyright buyout.</span>
+              <span>Budget and usage rights are agreed with the creator before work starts.</span>
             </div>
           </div>
 

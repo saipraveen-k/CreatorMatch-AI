@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import { sharedMap } from './sharedMemory';
 
 interface BrandAiCredentials {
   brandId: string;
@@ -8,7 +8,7 @@ interface BrandAiCredentials {
 }
 
 // In-memory server-side secure store for brand AI keys (fallback / cache)
-const memoryStore = new Map<string, BrandAiCredentials>();
+const memoryStore = sharedMap<string, BrandAiCredentials>('aiKeys');
 
 // Mask key for safe client display: "gsk_••••••••4f2a"
 export function maskApiKey(key?: string): string | undefined {

@@ -18,11 +18,13 @@ interface HireModalProps {
 
 export const HireModal: React.FC<HireModalProps> = ({
   creator,
-  briefs,
+  briefs: allBriefs,
   currentUser = null,
   onClose,
   onSuccess,
 }) => {
+  // A brand can only attach its own briefs to an offer.
+  const briefs = allBriefs.filter((b) => b.brandId === currentUser?.id);
   const [selectedBriefId, setSelectedBriefId] = useState<string>(briefs[0]?.id || 'custom');
   const [customTitle, setCustomTitle] = useState('');
   const [customBudget, setCustomBudget] = useState(`₹${(creator.hourlyRate * 20).toLocaleString('en-IN')}`);
@@ -38,18 +40,12 @@ export const HireModal: React.FC<HireModalProps> = ({
       const title = selectedBriefId === 'custom' ? (customTitle || 'Direct Commission') : (activeBrief?.title || 'Commercial Campaign');
       const budget = selectedBriefId === 'custom' ? customBudget : (activeBrief?.budget || customBudget);
 
-      const resolvedBrandId = currentUser?.id || 'user-brand-kaveri';
-      const resolvedBrandName = currentUser?.companyName || currentUser?.name || 'Kaveri Creative Studios';
-
       const res = await fetch('/api/engagements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           briefId: selectedBriefId === 'custom' ? undefined : selectedBriefId,
           creatorId: creator.id,
-          brandId: resolvedBrandId,
-          brandName: resolvedBrandName,
-          brandAvatar: currentUser?.avatar,
           creatorName: creator.name,
           creatorAvatar: creator.avatar,
           projectTitle: title,
@@ -137,7 +133,7 @@ export const HireModal: React.FC<HireModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           
-          {/* Rate & Escrow Banner */}
+          {/* Rate and rights */}
           <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between text-xs">
             <div>
               <span className="text-zinc-500 text-[10px] block">Rate</span>
@@ -146,7 +142,7 @@ export const HireModal: React.FC<HireModalProps> = ({
             <div className="text-right">
               <span className="text-zinc-500 text-[10px] block">Commercial IP</span>
               <span className="font-medium text-emerald-400 flex items-center gap-1 justify-end">
-                <ShieldCheck className="w-3.5 h-3.5" /> 100% Protected
+                <ShieldCheck className="w-3.5 h-3.5" /> Agreed in the terms
               </span>
             </div>
           </div>

@@ -37,7 +37,7 @@ const UserSchema = new Schema<IUser>(
     tools: [{ type: String }],
     hourlyRate: { type: Number },
     bio: { type: String },
-    isVerified: { type: Boolean, default: true },
+    isVerified: { type: Boolean, default: false },
   },
   {
     timestamps: true,

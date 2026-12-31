@@ -389,6 +389,7 @@ export interface ExcludedCandidate {
 
 export interface AutoShortlistProposal {
   id: string;
+  brandId?: string;
   briefId: string;
   briefTitle: string;
   evaluatedCandidatesCount: number;

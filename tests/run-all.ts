@@ -1,15 +1,3 @@
-import fs from 'fs';
-import path from 'path';
-
-// Load .env variables for testing suite
-if (typeof (process as any).loadEnvFile === 'function') {
-  try {
-    (process as any).loadEnvFile(path.resolve(process.cwd(), '.env'));
-  } catch (e) {
-    // ignore
-  }
-}
-
 import { runMatchingUnitTests } from './unit/matching.test';
 import { runLicensingUnitTests } from './unit/licensing.test';
 import { runStateMachineUnitTests } from './unit/stateMachine.test';
@@ -25,6 +13,7 @@ import { runCreatorProfilePortfolioTests } from './unit/creatorProfilePortfolio.
 import { runMLIntelligenceTests } from './unit/mlIntelligence.test';
 import { runWorkplaceActionsTests } from './unit/workplaceActions.test';
 import { runFirebaseBriefAssignmentTests } from './unit/firebaseBriefAssignment.test';
+import { runAccessTests } from './unit/access.test';
 
 async function main() {
   console.log('================================================================');
@@ -261,6 +250,18 @@ async function main() {
     totalTests++;
     failedTests++;
     console.error(`  ❌ [FAIL] Firebase Brief Assignment Suite: ${err.message}`);
+  }
+
+  console.log('\n--- WHO MAY SEE AND CHANGE WHAT ---');
+  for (const t of (await runAccessTests()).tests) {
+    totalTests++;
+    if (t.pass) {
+      passedTests++;
+      console.log(`  ✅ [PASS] ${t.name}`);
+    } else {
+      failedTests++;
+      console.error(`  ❌ [FAIL] ${t.name}: ${t.details}`);
+    }
   }
 
   console.log('\n================================================================');

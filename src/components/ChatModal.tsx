@@ -117,7 +117,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
 
       const lower = textToSend.toLowerCase();
       if (lower.includes('rate') || lower.includes('budget') || lower.includes('cost') || lower.includes('price')) {
-        replyText = `My typical commercial project rate is around ₹${activeCreator.hourlyRate.toLocaleString('en-IN')}/hr or packaged on milestone deliverables. All payments are secured via GenCraft Indian Rupee escrow with full commercial buyout guarantee!`;
+        replyText = `My typical commercial project rate is around ₹${activeCreator.hourlyRate.toLocaleString('en-IN')}/hr or packaged on milestone deliverables. Send me a brief and we can agree the budget and usage rights there.`;
       } else if (lower.includes('turnaround') || lower.includes('time') || lower.includes('deadline') || lower.includes('rush')) {
         replyText = `I can deliver the initial motion passes in ${activeCreator.avgTurnaround}. For urgent brand requirements, we can expedite through our priority neural rendering pipeline.`;
       } else if (lower.includes('veo') || lower.includes('kling') || lower.includes('sora') || lower.includes('flux')) {
@@ -147,7 +147,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   const QUICK_PROMPTS = [
     `Are you available for a 48-hour commercial campaign?`,
     `What are your delivery formats for ${activeCreator.tools[0] || 'Veo'}?`,
-    `Can we discuss commercial buyout under GenCraft escrow?`,
+    `Can we discuss commercial buyout?`,
     `Could you review our campaign reference images?`
   ];
 
@@ -217,7 +217,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
           </div>
 
           <div className="p-3 border-t border-zinc-850 text-[11px] text-zinc-500 flex items-center justify-between bg-zinc-950/40 font-mono">
-            <span>Secure Indian Rupee Escrow</span>
+            <span>Preview: replies here are automatic, not from the creator</span>
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
           </div>
         </div>

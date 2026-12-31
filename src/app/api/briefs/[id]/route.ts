@@ -3,13 +3,19 @@ import { connectToDatabase } from '../../../../lib/mongodb';
 import { BriefModel } from '../../../../lib/models/Brief';
 import { CreatorModel } from '../../../../lib/models/Creator';
 import { INITIAL_BRIEFS, MOCK_CREATORS } from '../../../../data/mockData';
-import { getAuthenticatedUser } from '../../../../lib/serverAuth';
+import { apiError, getAuthenticatedUser, requireUser } from '../../../../lib/serverAuth';
+
+// Leaves out the owner, ID and applicant count, which a brand must not be able to rewrite.
+const EDITABLE_FIELDS = [
+  'title', 'description', 'contentType', 'style', 'aspectRatio', 'duration', 'commercialUse', 'budget', 'deadline',
+  'requiredTools', 'deliverables', 'visibility', 'status', 'assignedCreatorId', 'assignedCreatorName',
+] as const;
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     if (!id) {
       return NextResponse.json({
         success: false,
@@ -59,10 +65,12 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = params;
-    const updates = await req.json();
+    const { id } = await params;
+    const body = await req.json();
+    const { user, denied } = await requireUser(req, 'brand');
+    if (denied) return denied;
 
     if (!id) {
       return NextResponse.json({
@@ -71,10 +79,22 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       }, { status: 400 });
     }
 
+    const conn = await connectToDatabase();
+    const current: any =
+      (conn && (await BriefModel.findOne({ id }).lean())) || INITIAL_BRIEFS.find((b) => b.id === id);
+    if (!current) return apiError(404, 'NOT_FOUND', `Brief with ID "${id}" not found.`);
+    if (current.brandId !== user.id) {
+      return apiError(403, 'FORBIDDEN', 'You can only change your own briefs.');
+    }
+
+    const updates: Record<string, any> = {};
+    for (const field of EDITABLE_FIELDS) {
+      if (body[field] !== undefined) updates[field] = body[field];
+    }
+
     // Resolve creator name if assignedCreatorId is provided
     if (updates.assignedCreatorId && !updates.assignedCreatorName) {
       try {
-        const conn = await connectToDatabase();
         if (conn) {
           const cDoc = await CreatorModel.findOne({ id: updates.assignedCreatorId }).lean();
           if (cDoc) updates.assignedCreatorName = (cDoc as any).name;
@@ -86,12 +106,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       }
     }
 
-    const conn = await connectToDatabase();
     if (conn) {
       const updated = await BriefModel.findOneAndUpdate(
         { id },
         { $set: updates },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       ).lean();
 
       if (updated) {

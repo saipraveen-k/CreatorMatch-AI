@@ -136,13 +136,7 @@ export async function GET(req: NextRequest) {
         location,
         skills: template.skills,
         tools: template.tools,
-        isVerified: true,
-        verifiedDetails: {
-          certifiedPipeline: 'Real-Time Audited Checkpoint Engine v2.4',
-          auditDate: 'Live Synced Just Now',
-          safetyScore: 99.9,
-          commercialRightsGuaranteed: true,
-        },
+        isVerified: false,
         rating: 4.95 + (idx * 0.01),
         reviewCount: 24 + idx * 8,
         completedProjects: 30 + idx * 7,
@@ -188,7 +182,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Successfully synthesized live real-person Gen-AI creators!',
+      message: 'Sample creators added.',
       creators: generatedCreators,
     });
   } catch (err: any) {

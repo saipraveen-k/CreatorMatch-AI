@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     const updated = await CreatorModel.findOneAndUpdate(
       { id: user.id },
       { $push: { portfolio: newItem } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {

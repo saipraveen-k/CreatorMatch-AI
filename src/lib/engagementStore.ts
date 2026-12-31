@@ -1,4 +1,5 @@
 import { connectToDatabase } from './mongodb';
+import { sharedMap } from './sharedMemory';
 import { EngagementModel } from './models/Engagement';
 import { DeliverableVersionModel } from './models/DeliverableVersion';
 import { VersionFeedbackModel } from './models/VersionFeedback';
@@ -15,12 +16,12 @@ import {
 } from '../types';
 
 // In-memory fallback caches for sandbox resilience
-const engagementsMemory: Map<string, EngagementRecord> = new Map();
-const versionsMemory: Map<string, DeliverableVersion> = new Map();
-const feedbackMemory: Map<string, VersionFeedback> = new Map();
-const deliveryChecksMemory: Map<string, DeliveryCheckResult> = new Map();
+const engagementsMemory = sharedMap<string, EngagementRecord>('engagements');
+const versionsMemory = sharedMap<string, DeliverableVersion>('versions');
+const feedbackMemory = sharedMap<string, VersionFeedback>('feedback');
+const deliveryChecksMemory = sharedMap<string, DeliveryCheckResult>('deliveryChecks');
 const auditLogsMemory: AuditLogEntry[] = [];
-const shortlistProposalsMemory: Map<string, AutoShortlistProposal> = new Map();
+const shortlistProposalsMemory = sharedMap<string, AutoShortlistProposal>('shortlistProposals');
 
 // Initialize realistic demo engagement:
 const SEED_ENGAGEMENT_ID = 'eng-demo-kaveri-novaphone';
@@ -62,7 +63,7 @@ const demoEngagement: EngagementRecord = {
   createdAt: new Date(Date.now() - 3600 * 1000 * 24).toISOString(),
   updatedAt: new Date().toISOString(),
 };
-engagementsMemory.set(SEED_ENGAGEMENT_ID, demoEngagement);
+if (!engagementsMemory.has(SEED_ENGAGEMENT_ID)) engagementsMemory.set(SEED_ENGAGEMENT_ID, demoEngagement);
 
 // Initialize realistic demo pending proposal in CONTACTED status
 export const SEED_CONTACTED_ENGAGEMENT_ID = 'eng-proposal-nandi-ev';
@@ -104,7 +105,7 @@ export const demoContactedEngagement: EngagementRecord = {
   createdAt: new Date(Date.now() - 3600 * 1000 * 6).toISOString(),
   updatedAt: new Date(Date.now() - 3600 * 1000 * 6).toISOString(),
 };
-engagementsMemory.set(SEED_CONTACTED_ENGAGEMENT_ID, demoContactedEngagement);
+if (!engagementsMemory.has(SEED_CONTACTED_ENGAGEMENT_ID)) engagementsMemory.set(SEED_CONTACTED_ENGAGEMENT_ID, demoContactedEngagement);
 
 // Version 1
 const v1Id = `ver-${SEED_ENGAGEMENT_ID}-v1`;
@@ -366,7 +367,7 @@ export async function saveEngagement(engagement: EngagementRecord): Promise<Enga
       await EngagementModel.findOneAndUpdate(
         { id: engagement.id },
         { ...engagement, createdAt: new Date(engagement.createdAt), updatedAt: new Date(engagement.updatedAt) },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     } catch (e: any) {
       console.error('MongoDB saveEngagement error:', e);
@@ -410,9 +411,9 @@ export async function atomicTransitionEngagement(
       };
 
       const result = await EngagementModel.findOneAndUpdate(
-        { id, status: expectedCurrentStatus },
+        { id, status: expectedCurrentStatus as EngagementRecord['status'] },
         updateDoc,
-        { new: true }
+        { returnDocument: 'after' }
       ).lean();
 
       if (!result) {
@@ -506,7 +507,7 @@ export async function saveVersion(version: DeliverableVersion): Promise<Delivera
       await DeliverableVersionModel.findOneAndUpdate(
         { id: version.id },
         { ...version, submittedAt: new Date(version.submittedAt) },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     } catch (e) {
       console.warn('MongoDB saveVersion warning:', e);
@@ -557,7 +558,7 @@ export async function saveFeedback(item: VersionFeedback): Promise<VersionFeedba
           createdAt: new Date(item.createdAt),
           resolvedAt: item.resolvedAt ? new Date(item.resolvedAt) : undefined 
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     } catch (e) {
       console.warn('MongoDB saveFeedback warning:', e);
@@ -627,7 +628,7 @@ export async function saveDeliveryCheck(check: DeliveryCheckResult): Promise<Del
       await DeliveryCheckModel.findOneAndUpdate(
         { id: check.id },
         { ...check, inspectedAt: new Date(check.inspectedAt) },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     } catch (e) {
       console.warn('MongoDB saveDeliveryCheck warning:', e);
@@ -745,7 +746,7 @@ export async function saveShortlistProposal(proposal: AutoShortlistProposal): Pr
           createdAt: new Date(proposal.createdAt),
           decidedAt: proposal.decidedAt ? new Date(proposal.decidedAt) : undefined 
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     } catch (e) {
       console.warn('MongoDB saveShortlistProposal warning:', e);

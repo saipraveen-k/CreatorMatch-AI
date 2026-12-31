@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CreatorProfileEditor } from '../../../components/CreatorProfileEditor';
 import { Navbar } from '../../../components/Navbar';
 import { UserAccount, PageView, UserRole } from '../../../types';
+import { fetchSessionUser, signInToDemo, signOutAuthUser } from '../../../lib/auth';
 import { RefreshCw, ArrowLeft, AlertCircle } from 'lucide-react';
 
 export default function CreatorProfilePage() {
@@ -22,41 +23,8 @@ export default function CreatorProfilePage() {
 
     // Check user session
     const loadSession = async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.authenticated && data.user) {
-            setCurrentUser(data.user);
-            setLoading(false);
-            return;
-          }
-        }
-
-        // Fallback to localStorage session
-        const storedUser = localStorage.getItem('gencraft_current_user');
-        if (storedUser) {
-          const parsed = JSON.parse(storedUser);
-          setCurrentUser(parsed);
-          setLoading(false);
-          return;
-        }
-
-        // Default mock creator if exploring
-        setCurrentUser({
-          id: 'creator-1',
-          name: 'Karthik Subramanian',
-          email: 'karthik@karthiksubramanian.ai',
-          role: 'creator',
-          avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=KarthikSubramanian',
-          handle: '@karthik_director.ai',
-          isVerified: true,
-        });
-      } catch (err) {
-        console.warn('Session check warning:', err);
-      } finally {
-        setLoading(false);
-      }
+      setCurrentUser(await fetchSessionUser());
+      setLoading(false);
     };
 
     loadSession();
@@ -103,17 +71,13 @@ export default function CreatorProfilePage() {
         onOpenApiConfig={() => {}}
         onSyncLiveRealPersons={() => {}}
         isSyncing={false}
-        onLogout={() => {
-          try {
-            localStorage.removeItem('gencraft_is_authenticated');
-            localStorage.removeItem('gencraft_current_user');
-          } catch (e) {}
+        onLogout={async () => {
+          await signOutAuthUser();
           router.push('/');
         }}
-        onSwitchRole={(newRole: UserRole) => {
-          if (currentUser) {
-            setCurrentUser({ ...currentUser, role: newRole });
-          }
+        onSwitchRole={async (newRole: UserRole) => {
+          const { user } = await signInToDemo(newRole);
+          if (user) setCurrentUser(user);
         }}
         theme={theme}
         onToggleTheme={handleToggleTheme}

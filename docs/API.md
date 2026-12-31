@@ -58,13 +58,25 @@ Authenticates existing users via email/password credentials.
 
 ### `GET /api/auth/me`
 Retrieves current authenticated session profile.
-- **Auth**: Cookie / Bearer Token / Session Header
+- **Auth**: Session cookie, or the session token as a Bearer token. User IDs and roles sent in headers are ignored.
 - **Response**: `200 OK` with active user profile.
 
 ### `POST /api/auth/logout`
 Terminates current session and clears cookies.
 - **Auth**: Public
 - **Response**: `200 OK`.
+
+---
+
+### `POST /api/auth/firebase`
+Exchanges a Firebase ID token for a session. The server checks the token against Google's public keys.
+- **Auth**: Public
+- **Body**: `idToken`, and for a first sign-in optionally `role`, `name`, `companyName`, `specialization`
+
+### `POST /api/auth/demo`
+Opens one of the two sample accounts. Returns 403 when they are switched off.
+- **Auth**: Public
+- **Body**: `role` (`brand` or `creator`)
 
 ---
 
@@ -294,7 +306,7 @@ Submits a new deliverable draft version.
 
 ### `POST /api/engagements/:id/feedback`
 Submits timestamp-anchored review feedback on a draft version.
-- **Auth**: Assigned Brand
+- **Auth**: The brand or creator in the engagement
 - **Request Body**:
   ```json
   {
@@ -342,7 +354,7 @@ System liveness and readiness probe endpoints.
 
 ### `GET /api/workplace/actions`
 Authoritative endpoint returning genuine pending actions for the authenticated user based on persisted engagement state machine rules.
-- **Auth**: Authenticated User (Cookie, Bearer token, or `x-user-id`)
+- **Auth**: Authenticated User. Always returns the caller's own actions.
 - **Query Parameters**:
   - `userId` (optional fallback for automated tests)
   - `role` (optional fallback for automated tests: `creator` | `brand`)

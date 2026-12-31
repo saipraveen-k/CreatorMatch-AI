@@ -4,11 +4,12 @@ import { CreatorModel } from '../../../../lib/models/Creator';
 import { MOCK_CREATORS } from '../../../../data/mockData';
 import { getAuthenticatedUser, verifyCreatorOwnership } from '../../../../lib/serverAuth';
 import { calculateProfileCompleteness } from '../../../../lib/profileCompleteness';
+import { pickProfileUpdates } from '../../../../lib/profileUpdates';
 import { Creator } from '../../../../types';
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     if (!id) {
       return NextResponse.json({
         success: false,
@@ -63,7 +64,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
 
   } catch (err: any) {
-    console.error(`Error fetching creator ${params.id}:`, err);
+    console.error('Error fetching creator:', err);
     return NextResponse.json({
       success: false,
       error: { code: 'INTERNAL_ERROR', message: err.message || 'Failed to retrieve creator.' }
@@ -71,9 +72,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     if (!id) {
       return NextResponse.json({
         success: false,
@@ -90,7 +91,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       }, { status: 403 });
     }
 
-    const updates = await req.json();
+    const updates = pickProfileUpdates(await req.json());
 
     const conn = await connectToDatabase();
     if (!conn) {
@@ -103,7 +104,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const updated = await CreatorModel.findOneAndUpdate(
       { id },
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).lean();
 
     if (!updated) {
@@ -120,7 +121,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     });
 
   } catch (err: any) {
-    console.error(`Error updating creator ${params.id}:`, err);
+    console.error('Error updating creator:', err);
     return NextResponse.json({
       success: false,
       error: { code: 'INTERNAL_ERROR', message: err.message || 'Failed to update creator profile.' }

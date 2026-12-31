@@ -5,10 +5,10 @@ import { getAuthenticatedUser } from '../../../../../lib/serverAuth';
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { itemId: string } }
+  { params }: { params: Promise<{ itemId: string }> }
 ) {
   try {
-    const { itemId } = params;
+    const { itemId } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({
@@ -54,7 +54,7 @@ export async function PUT(
     const updated = await CreatorModel.findOneAndUpdate(
       { id: user.id, 'portfolio.id': itemId },
       { $set: updateFields },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updated) {
@@ -73,7 +73,7 @@ export async function PUT(
     });
 
   } catch (err: any) {
-    console.error(`Error updating portfolio item ${params.itemId}:`, err);
+    console.error('Error updating portfolio item:', err);
     return NextResponse.json({
       success: false,
       error: { code: 'INTERNAL_ERROR', message: err.message || 'Failed to update portfolio item.' }
@@ -83,10 +83,10 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { itemId: string } }
+  { params }: { params: Promise<{ itemId: string }> }
 ) {
   try {
-    const { itemId } = params;
+    const { itemId } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({
@@ -130,7 +130,7 @@ export async function DELETE(
     });
 
   } catch (err: any) {
-    console.error(`Error deleting portfolio item ${params.itemId}:`, err);
+    console.error('Error deleting portfolio item:', err);
     return NextResponse.json({
       success: false,
       error: { code: 'INTERNAL_ERROR', message: err.message || 'Failed to delete portfolio item.' }
@@ -140,10 +140,10 @@ export async function DELETE(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { itemId: string } }
+  { params }: { params: Promise<{ itemId: string }> }
 ) {
   try {
-    const { itemId } = params;
+    const { itemId } = await params;
     const user = await getAuthenticatedUser(req);
     if (!user) {
       return NextResponse.json({
@@ -171,7 +171,7 @@ export async function PATCH(
     const updated = await CreatorModel.findOneAndUpdate(
       { id: user.id, 'portfolio.id': itemId },
       { $set: updateFields },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updated) {

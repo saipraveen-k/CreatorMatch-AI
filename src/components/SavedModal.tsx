@@ -93,10 +93,10 @@ export const SavedModal: React.FC<SavedModalProps> = ({
                     </div>
                     <p className="text-[11px] text-zinc-400 line-clamp-1">{creator.specialization}</p>
                     <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
-                      <span className="font-semibold text-white">${creator.hourlyRate}/hr</span>
+                      <span className="font-semibold text-white">₹{creator.hourlyRate.toLocaleString("en-IN")}/hr</span>
                       <span>•</span>
                       <span className="flex items-center gap-0.5 text-zinc-300">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {creator.rating}
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {creator.reviewCount ? creator.rating : 'New'}
                       </span>
                     </div>
                   </div>

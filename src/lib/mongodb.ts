@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/gencraft-marketplace';
+// Set MONGODB_URI to an empty value to run without a database; everything then stays in memory.
+const MONGODB_URI = process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/gencraft-marketplace';
+
+// After a failed attempt, wait before trying again so requests are not held up one by one.
+const RETRY_AFTER_MS = 30_000;
+let lastFailureAt = 0;
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -8,7 +13,6 @@ interface MongooseCache {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var mongooseCache: MongooseCache | undefined;
 }
 
@@ -23,6 +27,10 @@ export async function connectToDatabase(): Promise<typeof mongoose | null> {
     return cached.conn;
   }
 
+  if (!MONGODB_URI || Date.now() - lastFailureAt < RETRY_AFTER_MS) {
+    return null;
+  }
+
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
@@ -35,6 +43,7 @@ export async function connectToDatabase(): Promise<typeof mongoose | null> {
     }).catch((err) => {
       console.warn('MongoDB connection warning:', err.message || err);
       cached.promise = null;
+      lastFailureAt = Date.now();
       return null;
     });
   }

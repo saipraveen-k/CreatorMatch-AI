@@ -1,21 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getEngagementById, updateEngagement, recordAudit } from '@/lib/engagementStore';
-import { AgreedEngagementTerms } from '@/types';
+import { updateEngagement, recordAudit } from '@/lib/engagementStore';
+import { apiError, requireParticipant } from '@/lib/serverAuth';
+import { normalizeLegacyStatus } from '@/lib/stateMachine';
+import { AgreedEngagementTerms, EngagementStatus } from '@/types';
+
+const READY_TO_CONFIRM: EngagementStatus[] = ['CREATOR_ACCEPTED', 'SCOPE_CONFIRMATION', 'LICENSING_REVIEW'];
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
 
-    const engagement = await getEngagementById(id);
-    if (!engagement) {
-      return NextResponse.json({
-        success: false,
-        error: { code: 'NOT_FOUND', message: `Engagement with ID "${id}" was not found.` }
-      }, { status: 404 });
+    const { user, engagement, denied } = await requireParticipant(req, id, 'brand');
+    if (denied) return denied;
+
+    if (!READY_TO_CONFIRM.includes(normalizeLegacyStatus(engagement.status))) {
+      return apiError(409, 'INVALID_STATE_TRANSITION', 'Terms can only be confirmed after the creator accepts, and before production starts.');
     }
 
     // Check licensing conflicts
@@ -30,9 +33,10 @@ export async function POST(
     }
 
     const agreedTerms: AgreedEngagementTerms = {
-      confirmedBudget: body.confirmedBudget || engagement.proposedBudget,
+      // The creator accepted this budget and revision limit, so the brand cannot change them here.
+      confirmedBudget: engagement.proposedBudget,
       confirmedDeadline: body.confirmedDeadline || '72 Hours',
-      maxRevisionRounds: body.maxRevisionRounds || engagement.maxRevisions || 2,
+      maxRevisionRounds: engagement.maxRevisions || 2,
       licensingTerms: body.licensingTerms || {
         commercialScope: 'Full Buyout',
         territory: 'Worldwide',
@@ -43,7 +47,6 @@ export async function POST(
       },
       scopeSummary: body.scopeSummary || `Commission agreement for "${engagement.projectTitle}"`,
       confirmedByBrandAt: new Date().toISOString(),
-      confirmedByCreatorAt: new Date().toISOString(),
     };
 
     const updated = await updateEngagement(id, {
@@ -60,9 +63,9 @@ export async function POST(
 
     await recordAudit(
       'AGREEMENT_CONFIRMED',
-      body.actorId || engagement.brandId,
-      body.actorName || engagement.brandName,
-      body.actorRole || 'brand',
+      user.id,
+      user.name,
+      'brand',
       {
         confirmedBudget: agreedTerms.confirmedBudget,
         confirmedDeadline: agreedTerms.confirmedDeadline,

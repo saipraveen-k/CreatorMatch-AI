@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { isFirebaseConfigured } from './firebase/client';
 import { UserAccount, UserRole, Creator } from '../types';
 
 const googleProvider = new GoogleAuthProvider();
@@ -29,138 +30,131 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export interface SignInResult {
+  user: UserAccount | null;
+  error: string | null;
+}
+
+/** Sends a sign-in request to the server, which sets the session cookie and says who we are. */
+async function postForUser(path: string, body: Record<string, unknown>): Promise<SignInResult & { status: number }> {
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.user) {
+      return { user: null, error: data.error || 'Could not sign you in. Please try again.', status: res.status };
+    }
+    return { user: data.user, error: null, status: res.status };
+  } catch {
+    return { user: null, error: 'Could not reach the server. Check your connection and try again.', status: 0 };
+  }
+}
+
+interface NewAccountDetails {
+  name?: string;
+  role?: UserRole;
+  companyName?: string;
+  specialization?: string;
+}
+
 /**
  * Sign in using Firebase Google Auth Provider
  */
-export async function signInWithGoogle(): Promise<{ user: FirebaseUser | null; error: string | null }> {
-  if (!auth) {
-    return { user: null, error: 'Firebase Authentication is not initialized.' };
+export async function signInWithGoogle(details: NewAccountDetails = {}): Promise<SignInResult> {
+  if (!isFirebaseConfigured()) {
+    return { user: null, error: 'Google sign-in is not set up on this site yet. Use email and password instead.' };
   }
 
   try {
     const result = await signInWithPopup(auth, googleProvider);
-    return { user: result.user, error: null };
+    const idToken = await result.user.getIdToken();
+    return await postForUser('/api/auth/firebase', { idToken, ...details });
   } catch (err: any) {
     console.warn('Google sign-in popup error:', err);
-    let errorMsg = 'Failed to sign in with Google.';
     if (err.code === 'auth/popup-closed-by-user') {
-      errorMsg = 'Google sign-in window was closed before completion.';
-    } else if (err.code === 'auth/popup-blocked') {
-      errorMsg = 'Google sign-in popup was blocked by your browser settings.';
-    } else if (err.message) {
-      errorMsg = err.message;
+      return { user: null, error: 'Google sign-in window was closed before completion.' };
     }
-    return { user: null, error: errorMsg };
+    if (err.code === 'auth/popup-blocked') {
+      return { user: null, error: 'Google sign-in popup was blocked by your browser settings.' };
+    }
+    return { user: null, error: err.message || 'Failed to sign in with Google.' };
   }
 }
 
 /**
- * Create a new user with Email and Password (Dual Firebase + Authoritative Server API)
+ * Create a new account with email and password
  */
 export async function signUpWithEmail(
-  email: string, 
+  email: string,
   password: string,
-  extraParams?: { name?: string; role?: UserRole; confirmPassword?: string; companyName?: string; specialization?: string }
-): Promise<{ user: { uid: string; email?: string | null; displayName?: string | null } | null; error: string | null }> {
+  details: NewAccountDetails & { confirmPassword?: string } = {}
+): Promise<SignInResult> {
   const normEmail = normalizeEmail(email);
 
-  // 1. Try Firebase if configured and online
-  let fbUid: string | undefined = undefined;
-  if (auth && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY !== 'demo-api-key') {
+  // With Firebase set up, it holds the password and the server checks the token it issues.
+  let idToken: string | undefined;
+  if (isFirebaseConfigured()) {
     try {
       const result = await createUserWithEmailAndPassword(auth, normEmail, password);
-      fbUid = result.user.uid;
+      idToken = await result.user.getIdToken();
     } catch (err: any) {
       if (err.code === 'auth/email-already-in-use') {
         return { user: null, error: 'An account with this email address already exists.' };
       }
       if (err.code === 'auth/weak-password') {
-        return { user: null, error: 'Password should be at least 6 characters long.' };
+        return { user: null, error: 'Choose a stronger password of at least 8 characters.' };
       }
-      console.warn('Firebase signup unavailable, continuing to authoritative server API:', err.message);
+      console.warn('Firebase sign-up unavailable, using this site\'s own accounts:', err.message);
     }
   }
 
-  // 2. Authoritative Server API Registration (synchronizes with MongoDB and sets session cookie)
-  try {
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: fbUid,
-        name: extraParams?.name || normEmail.split('@')[0],
-        email: normEmail,
-        password,
-        confirmPassword: extraParams?.confirmPassword || password,
-        role: extraParams?.role || 'creator',
-        companyName: extraParams?.companyName,
-        specialization: extraParams?.specialization,
-      }),
-    });
-
-    const data = await res.json();
-    if (!res.ok || data.error) {
-      return { user: null, error: data.error || 'Failed to create account.' };
-    }
-
-    return {
-      user: {
-        uid: data.user.id,
-        email: data.user.email,
-        displayName: data.user.name,
-      },
-      error: null,
-    };
-  } catch (apiErr: any) {
-    return { user: null, error: apiErr.message || 'Failed to connect to authentication service.' };
-  }
+  return postForUser('/api/auth/register', {
+    ...details,
+    idToken,
+    name: details.name || normEmail.split('@')[0],
+    email: normEmail,
+    password,
+    confirmPassword: details.confirmPassword ?? password,
+    role: details.role || 'creator',
+  });
 }
 
 /**
- * Sign in existing user with Email and Password (Dual Firebase + Authoritative Server API)
+ * Sign in with email and password
  */
-export async function signInWithEmail(
-  email: string, 
-  password: string
-): Promise<{ user: { uid: string; email?: string | null; displayName?: string | null } | null; userAccount?: UserAccount; error: string | null }> {
+export async function signInWithEmail(email: string, password: string): Promise<SignInResult> {
   const normEmail = normalizeEmail(email);
 
-  // 1. Try Firebase if configured and online
-  if (auth && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY !== 'demo-api-key') {
+  if (isFirebaseConfigured()) {
     try {
-      await signInWithEmailAndPassword(auth, normEmail, password);
+      const result = await signInWithEmailAndPassword(auth, normEmail, password);
+      const viaFirebase = await postForUser('/api/auth/firebase', { idToken: await result.user.getIdToken() });
+      // 409 means this email belongs to an account made here, so its own password decides below.
+      if (viaFirebase.status !== 409) return viaFirebase;
     } catch (err: any) {
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        return { user: null, error: 'Invalid email or password. Please check your credentials.' };
-      }
-      console.warn('Firebase signin unavailable, falling back to authoritative server API:', err.message);
+      console.warn('Firebase did not sign this account in; trying this site\'s own accounts:', err.code || err.message);
     }
   }
 
-  // 2. Authoritative Server API Login (sets session cookie and returns canonical UserAccount)
+  return postForUser('/api/auth/login', { email: normEmail, password });
+}
+
+/** Opens one of the shared sample accounts. */
+export function signInToDemo(role: UserRole): Promise<SignInResult> {
+  return postForUser('/api/auth/demo', { role });
+}
+
+/** Asks the server who is signed in. The browser's own copy is never taken as proof. */
+export async function fetchSessionUser(): Promise<UserAccount | null> {
   try {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: normEmail, password }),
-    });
-
-    const data = await res.json();
-    if (!res.ok || data.error) {
-      return { user: null, error: data.error || 'Invalid email or password. Please check your credentials.' };
-    }
-
-    return {
-      user: {
-        uid: data.user.id,
-        email: data.user.email,
-        displayName: data.user.name,
-      },
-      userAccount: data.user,
-      error: null,
-    };
-  } catch (apiErr: any) {
-    return { user: null, error: apiErr.message || 'Failed to connect to authentication service.' };
+    const res = await fetch('/api/auth/me');
+    if (!res.ok) return null;
+    return (await res.json()).user ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -168,8 +162,8 @@ export async function signInWithEmail(
  * Send password reset email
  */
 export async function sendPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
-  if (!auth) {
-    return { success: false, message: 'Firebase Authentication is not initialized.' };
+  if (!isFirebaseConfigured()) {
+    return { success: false, message: 'Password reset by email is not set up on this site yet.' };
   }
 
   try {
@@ -188,10 +182,26 @@ export async function sendPasswordReset(email: string): Promise<{ success: boole
   }
 }
 
+/** Forgets the copy of the user kept in this browser. */
+export function clearStoredUser(): void {
+  try {
+    for (const prefix of ['gencraft', 'createai']) {
+      localStorage.removeItem(`${prefix}_is_authenticated`);
+      localStorage.removeItem(`${prefix}_current_user`);
+    }
+  } catch {}
+}
+
 /**
  * Sign out current authenticated user
  */
 export async function signOutAuthUser(): Promise<void> {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' });
+  } catch (err) {
+    console.warn('Could not reach the server to sign out:', err);
+  }
+  clearStoredUser();
   if (auth) {
     try {
       await signOut(auth);
@@ -205,7 +215,7 @@ export async function signOutAuthUser(): Promise<void> {
  * Fetch authoritative user profile from Firestore `users/{uid}`
  */
 export async function fetchUserProfile(uid: string): Promise<UserAccount | null> {
-  if (!db) return null;
+  if (!db || !isFirebaseConfigured()) return null;
   try {
     const userDocRef = doc(db, 'users', uid);
     const snap = await getDoc(userDocRef);
@@ -225,7 +235,7 @@ export async function saveUserProfileToFirestore(
   userAccount: UserAccount, 
   creatorProfile?: Creator
 ): Promise<boolean> {
-  if (!db) return false;
+  if (!db || !isFirebaseConfigured()) return false;
 
   try {
     const uid = userAccount.id;

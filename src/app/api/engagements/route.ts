@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getEngagements, saveEngagement, recordAudit } from '../../../lib/engagementStore';
 import { evaluateLicensingCompatibility } from '../../../lib/licensing';
@@ -6,31 +7,16 @@ import { CreatorModel } from '../../../lib/models/Creator';
 import { INITIAL_BRIEFS, MOCK_CREATORS } from '../../../data/mockData';
 import { EngagementRecord } from '../../../types';
 
-import { verifyServerAuth } from '../../../lib/serverAuth';
+import { requireUser } from '../../../lib/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const { searchParams } = new URL(req.url);
-    const authResult = await verifyServerAuth(req);
+    const { user, denied } = await requireUser(req);
+    if (denied) return denied;
 
-    let creatorId = searchParams.get('creatorId') || undefined;
-    let brandId = searchParams.get('brandId') || undefined;
-
-    if (authResult.isAuthenticated && authResult.user) {
-      if (authResult.user.role === 'creator') {
-        // Enforce participant boundary: creators only see their own engagements
-        creatorId = (authResult.user as any).creatorProfileId || authResult.user.id;
-        brandId = undefined;
-      } else if (authResult.user.role === 'brand') {
-        // Enforce participant boundary: brands only see their own engagements
-        brandId = authResult.user.id;
-        creatorId = undefined;
-      }
-    }
-
-    const items = await getEngagements({ creatorId, brandId });
+    const items = await getEngagements(user.role === 'creator' ? { creatorId: user.id } : { brandId: user.id });
     return NextResponse.json({ success: true, count: items.length, engagements: items });
   } catch (err: any) {
     return NextResponse.json({
@@ -42,29 +28,19 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const authResult = await verifyServerAuth(req);
+    const { user, denied } = await requireUser(req, 'brand');
+    if (denied) return denied;
     const body = await req.json();
 
-    if (!body.creatorId || !body.projectTitle) {
+    if (!body.creatorId || typeof body.projectTitle !== 'string' || !body.projectTitle.trim()) {
       return NextResponse.json({
         success: false,
         error: { code: 'VALIDATION_ERROR', message: 'creatorId and projectTitle are required.' }
       }, { status: 400 });
     }
 
-    let brandId = body.brandId || 'user-brand-kaveri';
-    let brandName = body.brandName || 'Kaveri Creative Studios';
-
-    if (authResult.isAuthenticated && authResult.user) {
-      if (authResult.user.role === 'creator') {
-        return NextResponse.json({
-          success: false,
-          error: { code: 'FORBIDDEN', message: 'Only brand accounts can initiate engagement proposals.' }
-        }, { status: 403 });
-      }
-      brandId = authResult.user.id;
-      brandName = authResult.user.companyName || authResult.user.name;
-    }
+    const brandId = user.id;
+    const brandName = user.companyName || user.name;
 
     // Attempt to resolve brief and creator to determine initial licensing status
     let brief = null;
@@ -89,11 +65,11 @@ export async function POST(req: NextRequest) {
     }
 
     const engagement: EngagementRecord = {
-      id: body.id || `eng-${Date.now()}`,
+      id: `eng-${crypto.randomUUID()}`,
       briefId: body.briefId || undefined,
       brandId,
       brandName,
-      brandAvatar: body.brandAvatar || 'https://api.dicebear.com/7.x/identicon/svg?seed=KaveriStudios',
+      brandAvatar: user.avatar,
       creatorId: body.creatorId,
       creatorName: body.creatorName || (creator ? creator.name : 'Target Creator'),
       creatorAvatar: body.creatorAvatar || (creator ? creator.avatar : undefined),
@@ -135,7 +111,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       engagement: saved,
-      message: 'Engagement proposal successfully sent to creator with milestone escrow protection.',
+      message: 'Proposal sent to the creator.',
     }, { status: 201 });
 
   } catch (err: any) {

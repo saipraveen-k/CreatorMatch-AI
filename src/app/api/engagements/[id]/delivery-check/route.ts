@@ -1,23 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  getEngagementById,
   getDeliveryChecks,
   saveDeliveryCheck,
   recordAudit
 } from '@/lib/engagementStore';
 import { inspectBinaryBuffer, runDeliveryCheck } from '@/lib/deliveryCheck';
+import { requireParticipant } from '@/lib/serverAuth';
 import { BriefModel } from '@/lib/models/Brief';
 import { INITIAL_BRIEFS } from '@/data/mockData';
 import { Brief } from '@/types';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const { searchParams } = new URL(req.url);
     const versionId = searchParams.get('versionId') || undefined;
+
+    const { denied } = await requireParticipant(req, id);
+    if (denied) return denied;
 
     const checks = await getDeliveryChecks(id, versionId);
     return NextResponse.json({ success: true, count: checks.length, deliveryChecks: checks });
@@ -31,19 +34,14 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
 
-    const engagement = await getEngagementById(id);
-    if (!engagement) {
-      return NextResponse.json({
-        success: false,
-        error: { code: 'NOT_FOUND', message: `Engagement with ID "${id}" was not found.` }
-      }, { status: 404 });
-    }
+    const { user, engagement, denied } = await requireParticipant(req, id);
+    if (denied) return denied;
 
     let brief: any = null;
     if (engagement.briefId) {
@@ -88,8 +86,8 @@ export async function POST(
 
     await recordAudit(
       'DELIVERY_CHECK_EXECUTED',
-      body.actorId || 'system',
-      body.actorName || 'Delivery Check Engine',
+      user.id,
+      user.name,
       'system',
       {
         versionId,

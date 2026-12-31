@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { UserAccount, UserRole, Creator } from '../types';
-import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, saveUserProfileToFirestore } from '../lib/auth';
+import { demoAccountsEnabled } from '../lib/demoAccounts';
+import { signInWithGoogle, signInToDemo, signInWithEmail, signUpWithEmail, sendPasswordReset, saveUserProfileToFirestore } from '../lib/auth';
 import { 
   X, 
   Sparkles, 
@@ -90,45 +91,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
 
     try {
-      const { user: fbUser, error } = await signInWithGoogle();
-      if (error || !fbUser) {
+      const { user, error } = await signInWithGoogle({
+        role: selectedRole,
+        companyName: selectedRole === 'brand' ? companyName || undefined : undefined,
+        specialization: selectedRole === 'creator' ? specialization : undefined,
+      });
+      if (!user) {
         setErrorMsg(error || 'Google sign-in failed.');
-        setIsLoading(false);
         return;
       }
 
-      const userAcc: UserAccount = {
-        id: fbUser.uid,
-        name: fbUser.displayName || name || 'Google User',
-        email: fbUser.email || email,
-        role: selectedRole,
-        avatar: fbUser.photoURL || selectedAvatar,
-        handle: `@${(fbUser.displayName || 'user').toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
-        companyName: selectedRole === 'brand' ? (companyName || 'Brand Studio') : undefined,
-        specialization: selectedRole === 'creator' ? specialization : undefined,
-        isVerified: true,
-      };
-
-      try {
-        await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: fbUser.uid,
-            name: userAcc.name,
-            email: userAcc.email,
-            password: `Gencraft_OAuth_${fbUser.uid.substring(0, 8)}`,
-            role: selectedRole,
-            companyName: userAcc.companyName,
-            specialization: userAcc.specialization,
-          }),
-        });
-      } catch (syncErr) {
-        console.warn('Google user MongoDB sync warning:', syncErr);
-      }
-
-      await saveUserProfileToFirestore(userAcc);
-      onLoginSuccess(userAcc);
+      await saveUserProfileToFirestore(user);
+      onLoginSuccess(user);
       onClose();
     } catch (err: any) {
       setErrorMsg(err.message || 'Google Auth Error');
@@ -138,37 +112,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   // Demo Login Quick-links
-  const handleQuickLogin = (role: UserRole) => {
-    if (role === 'brand') {
-      const brandUser: UserAccount = {
-        id: 'user-brand-kaveri',
-        name: 'Kaveri Creative Studios',
-        email: 'campaigns@kaveristudios.in',
-        role: 'brand',
-        avatar: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=120&q=80',
-        handle: '@kaveri_studios',
-        companyName: 'Kaveri Creative Studios (Bengaluru & Delhi)',
-        isVerified: true,
-      };
-      onLoginSuccess(brandUser);
-      onClose();
-    } else {
-      const creatorUser: UserAccount = {
-        id: 'creator-1',
-        name: 'Karthik Subramanian',
-        email: 'karthik@karthiksubramanian.ai',
-        role: 'creator',
-        avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80',
-        handle: '@karthik_director.ai',
-        specialization: 'AI Filmmaker & Commercial Director',
-        hourlyRate: 12500,
-        location: 'Bengaluru, Karnataka',
-        tools: ['Veo', 'Kling', 'Sora', 'Flux.1', 'ElevenLabs'],
-        isVerified: true,
-      };
-      onLoginSuccess(creatorUser);
-      onClose();
+  const handleQuickLogin = async (role: UserRole) => {
+    setErrorMsg(null);
+    setIsLoading(true);
+    const { user, error } = await signInToDemo(role);
+    setIsLoading(false);
+    if (!user) {
+      setErrorMsg(error);
+      return;
     }
+    onLoginSuccess(user);
+    onClose();
   };
 
   // Handle Login Submission
@@ -184,24 +138,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
 
     try {
-      const { user: fbUser, userAccount, error } = await signInWithEmail(loginEmail, loginPassword);
-      if (error || !fbUser) {
+      const { user, error } = await signInWithEmail(loginEmail, loginPassword);
+      if (!user) {
         setErrorMsg(error || 'Invalid credentials. Please check your email and password.');
-        setIsLoading(false);
         return;
       }
 
-      const userAcc: UserAccount = userAccount || {
-        id: fbUser.uid,
-        name: fbUser.displayName || loginEmail.split('@')[0],
-        email: fbUser.email || loginEmail,
-        role: selectedRole,
-        avatar: selectedAvatar,
-        handle: `@${loginEmail.split('@')[0]}`,
-        isVerified: true,
-      };
-
-      onLoginSuccess(userAcc);
+      onLoginSuccess(user);
       onClose();
     } catch (err: any) {
       setErrorMsg(err.message || 'Login failed.');
@@ -226,8 +169,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters long.');
+    if (password.length < 8) {
+      setErrorMsg('Password must be at least 8 characters long.');
       return;
     }
 
@@ -239,7 +182,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
 
     try {
-      const { user: fbUser, error } = await signUpWithEmail(email, password, {
+      const { user: account, error } = await signUpWithEmail(email, password, {
         name: name.trim(),
         role: selectedRole,
         confirmPassword,
@@ -247,21 +190,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         specialization: selectedRole === 'creator' ? specialization : undefined,
       });
 
-      if (error || !fbUser) {
+      if (!account) {
         setErrorMsg(error || 'Failed to create account.');
-        setIsLoading(false);
         return;
       }
-
-      const uid = fbUser.uid;
 
       const cleanHandle = handle.trim() ? (handle.startsWith('@') ? handle : `@${handle}`) : `@${name.toLowerCase().replace(/\s+/g, '_')}.ai`;
 
       const newUser: UserAccount = {
-        id: uid,
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        role: selectedRole,
+        ...account,
         avatar: selectedAvatar,
         handle: cleanHandle,
         companyName: selectedRole === 'brand' ? (companyName || `${name} Studios`) : undefined,
@@ -270,7 +207,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         tools: selectedRole === 'creator' ? tools : undefined,
         hourlyRate: selectedRole === 'creator' ? Number(hourlyRate) : undefined,
         location,
-        isVerified: true,
       };
 
       let newCreatorData: Creator | undefined = undefined;
@@ -288,16 +224,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           skills: ['Prompt Engineering', 'LoRA Weights', 'Neural Interpolation', 'Latent Upscaling'],
           tools,
           hourlyRate: Number(hourlyRate),
-          isVerified: true,
-          verifiedDetails: {
-            certifiedPipeline: 'Certified GenCraft Pipeline v1.0',
-            auditDate: 'Today',
-            safetyScore: 99.8,
-            commercialRightsGuaranteed: true,
-          },
-          rating: 5.0,
-          reviewCount: 1,
-          completedProjects: 1,
+          isVerified: false,
+          rating: 0,
+          reviewCount: 0,
+          completedProjects: 0,
           avgTurnaround: '48 Hours',
           availableNow: true,
           portfolio: [],
@@ -675,9 +605,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           {/* Quick Demo Logins */}
-          <div className="pt-3 border-t border-zinc-850">
+          {demoAccountsEnabled() && <div className="pt-3 border-t border-zinc-850">
             <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider block mb-2">
-              ⚡ Instant 1-Click Preset Logins:
+              Try it with a sample account:
             </span>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <button
@@ -698,7 +628,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span className="text-[10px] text-zinc-400">Creator Account</span>
               </button>
             </div>
-          </div>
+          </div>}
 
         </div>
       </div>

@@ -4,6 +4,7 @@ import { getShortlistProposals, saveShortlistProposal, recordAudit } from '../..
 import { BriefModel } from '../../../../lib/models/Brief';
 import { CreatorModel } from '../../../../lib/models/Creator';
 import { INITIAL_BRIEFS, MOCK_CREATORS } from '../../../../data/mockData';
+import { apiError, requireUser } from '../../../../lib/serverAuth';
 import { Brief, Creator } from '../../../../types';
 
 export async function GET(req: NextRequest) {
@@ -11,7 +12,10 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const briefId = searchParams.get('briefId') || undefined;
 
-    const proposals = await getShortlistProposals(briefId);
+    const { user, denied } = await requireUser(req, 'brand');
+    if (denied) return denied;
+
+    const proposals = (await getShortlistProposals(briefId)).filter((p) => p.brandId === user.id);
     return NextResponse.json({ success: true, count: proposals.length, proposals });
   } catch (err: any) {
     return NextResponse.json({
@@ -24,6 +28,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const { user, denied } = await requireUser(req, 'brand');
+    if (denied) return denied;
     let { briefId, brief, maxCandidates } = body;
 
     if (!brief && briefId) {
@@ -40,7 +46,11 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    // Retrieve real platform creators from database
+    if (brief.visibility === 'private' && brief.brandId !== user.id) {
+      return apiError(403, 'FORBIDDEN', 'This brief is private.');
+    }
+
+    // Retrieve creators from the database
     let creators: Creator[] = [];
     try {
       const dbCreators = await CreatorModel.find({}).lean();
@@ -59,11 +69,11 @@ export async function POST(req: NextRequest) {
       maxCandidates: maxCandidates || 3,
     });
 
-    const saved = await saveShortlistProposal(proposal);
+    const saved = await saveShortlistProposal({ ...proposal, brandId: user.id });
 
     await recordAudit(
       'AUTO_SHORTLIST_PROPOSAL_GENERATED',
-      body.actorId || 'agent-auto-shortlist',
+      user.id,
       'Auto-Shortlist Agent',
       'agent',
       {

@@ -1,81 +1,71 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { saveBrandAiKeys, getBrandAiKeys, maskApiKey } from '@/lib/aiConfigStore';
+import { isDemoAccount } from '@/lib/demoAccounts';
 import { getAuthenticatedUser } from '@/lib/serverAuth';
+import { UserAccount } from '@/types';
+
+/** Brands manage their own keys and only their own: the brand comes from the session, never the request. */
+async function requireBrand(req: NextRequest): Promise<{ brand: UserAccount } | { denied: NextResponse }> {
+  const user = await getAuthenticatedUser(req);
+  if (!user) {
+    return { denied: NextResponse.json({ error: 'Please sign in to continue.' }, { status: 401 }) };
+  }
+  if (user.role !== 'brand') {
+    return {
+      denied: NextResponse.json({ error: 'Forbidden: AI settings are for brand accounts only.' }, { status: 403 }),
+    };
+  }
+  return { brand: user };
+}
+
+function describeKeys(brandId: string) {
+  const keys = getBrandAiKeys(brandId);
+  return {
+    brandId,
+    // Says whether the site has its own key, without showing any part of it.
+    groqConfigured: Boolean(keys?.groqKey || process.env.GROQ_API_KEY),
+    geminiConfigured: Boolean(keys?.geminiKey || process.env.GOOGLE_GEMINI_API_KEY),
+    groqMasked: maskApiKey(keys?.groqKey),
+    geminiMasked: maskApiKey(keys?.geminiKey),
+  };
+}
 
 export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const authUser = await getAuthenticatedUser(req);
-    const brandId = authUser?.id || searchParams.get('brandId') || 'user-brand-kaveri';
-    const role = authUser?.role || req.headers.get('x-user-role') || searchParams.get('role');
-
-    // STRICT ROLE GUARD: Creators are blocked from reading AI config
-    if (role === 'creator') {
-      return NextResponse.json(
-        { error: 'Forbidden: AI Inference Configuration is restricted to verified Brand accounts.' },
-        { status: 403 }
-      );
-    }
-
-    const creds = getBrandAiKeys(brandId);
-    const groqMasked = maskApiKey(creds?.groqKey || process.env.GROQ_API_KEY);
-    const geminiMasked = maskApiKey(creds?.geminiKey || process.env.GOOGLE_GEMINI_API_KEY);
-
-    return NextResponse.json({
-      success: true,
-      brandId,
-      groqConfigured: Boolean(creds?.groqKey || process.env.GROQ_API_KEY),
-      geminiConfigured: Boolean(creds?.geminiKey || process.env.GOOGLE_GEMINI_API_KEY),
-      groqMasked,
-      geminiMasked,
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to fetch AI configuration' }, { status: 500 });
-  }
+  const caller = await requireBrand(req);
+  if ('denied' in caller) return caller.denied;
+  return NextResponse.json({ success: true, ...describeKeys(caller.brand.id) });
 }
 
 export async function POST(req: NextRequest) {
+  const caller = await requireBrand(req);
+  if ('denied' in caller) return caller.denied;
+  if (isDemoAccount(caller.brand.id)) {
+    return NextResponse.json(
+      { error: 'The demo account is shared, so it cannot store keys. Create your own account to save them.' },
+      { status: 403 }
+    );
+  }
+
   try {
-    const authUser = await getAuthenticatedUser(req);
-    const body = await req.json();
-    const { brandId = authUser?.id || 'user-brand-kaveri', role, groqKey, geminiKey } = body;
-    const headerRole = authUser?.role || req.headers.get('x-user-role') || role;
-
-    // STRICT ROLE GUARD: Creators are blocked from updating AI config
-    if (headerRole === 'creator') {
-      return NextResponse.json(
-        { error: 'Forbidden: AI Inference Configuration is restricted to verified Brand accounts.' },
-        { status: 403 }
-      );
-    }
-
-    // Input validation: ensure keys format matches expected conventions if provided
-    if (groqKey && typeof groqKey === 'string' && groqKey.trim() && !groqKey.trim().startsWith('gsk_')) {
+    const { groqKey, geminiKey } = await req.json();
+    if (typeof groqKey === 'string' && groqKey.trim() && !groqKey.trim().startsWith('gsk_')) {
       return NextResponse.json(
         { error: 'Invalid Groq API Key format. Valid keys begin with "gsk_".' },
         { status: 400 }
       );
     }
-
-    if (geminiKey && typeof geminiKey === 'string' && geminiKey.trim() && !geminiKey.trim().startsWith('AIzaSy')) {
+    if (typeof geminiKey === 'string' && geminiKey.trim() && !geminiKey.trim().startsWith('AIzaSy')) {
       return NextResponse.json(
         { error: 'Invalid Google Gemini API Key format. Valid keys begin with "AIzaSy".' },
         { status: 400 }
       );
     }
 
-    const updated = saveBrandAiKeys(brandId, groqKey, geminiKey);
-
-    return NextResponse.json({
-      success: true,
-      message: 'AI inference keys securely configured for brand account.',
-      brandId,
-      groqConfigured: Boolean(updated.groqKey || process.env.GROQ_API_KEY),
-      geminiConfigured: Boolean(updated.geminiKey || process.env.GOOGLE_GEMINI_API_KEY),
-      groqMasked: maskApiKey(updated.groqKey || process.env.GROQ_API_KEY),
-      geminiMasked: maskApiKey(updated.geminiKey || process.env.GOOGLE_GEMINI_API_KEY),
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Failed to save AI configuration' }, { status: 500 });
+    // An empty box means "leave it as it is", because saved keys are never sent back to fill it in.
+    saveBrandAiKeys(caller.brand.id, groqKey?.trim() || undefined, geminiKey?.trim() || undefined);
+    return NextResponse.json({ success: true, message: 'AI keys saved.', ...describeKeys(caller.brand.id) });
+  } catch (err) {
+    console.error('Error saving AI configuration:', err);
+    return NextResponse.json({ error: 'Failed to save AI configuration' }, { status: 500 });
   }
 }

@@ -166,7 +166,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                   <span>•</span>
                   <span className="flex items-center gap-0.5 font-medium text-zinc-300">
                     <Star className="w-3.5 h-3.5 fill-zinc-300 text-zinc-300" />
-                    {creator.rating} ({creator.reviewCount} reviews)
+                    {creator.reviewCount ? `${creator.rating} (${creator.reviewCount} reviews)` : 'New, no reviews yet'}
                   </span>
                   <span>•</span>
                   <span>{creator.completedProjects} campaigns completed</span>
@@ -448,7 +448,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
         >
           <div>
             <h2 className="text-base font-bold text-white">
-              Audited Generation Pipeline
+              How the work is made
             </h2>
             <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-relaxed">
               Every deliverable from {creator.name} is processed through a strict four-stage seed verification pipeline for enterprise safety.
@@ -477,7 +477,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
             <div className="p-4 rounded-lg bg-zinc-900 border border-zinc-800 space-y-2">
               <span className="text-xs font-mono font-bold text-emerald-400">04</span>
               <h4 className="font-semibold text-xs text-white">Commercial Clearance</h4>
-              <p className="text-xs text-zinc-400">Certified for 100% enterprise copyright buyout.</p>
+              <p className="text-xs text-zinc-400">Usage rights are agreed for each project.</p>
             </div>
           </div>
         </div>
