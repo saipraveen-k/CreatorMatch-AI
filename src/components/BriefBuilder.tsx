@@ -234,9 +234,9 @@ export const BriefBuilder: React.FC<BriefBuilderProps> = ({
         const data = await res.json();
         if (data && data.brief) {
           const providerLabel = data.provider === 'groq' 
-            ? 'Groq Cloud (Llama 3.3 70B)' 
+            ? 'Groq Cloud (GPT-OSS 120B)' 
             : data.provider === 'gemini' 
-            ? 'Google Gemini 1.5 Flash' 
+            ? 'Google Gemini Flash' 
             : 'GenCraft Neural Engine';
           applyBriefData(data.brief, providerLabel);
           return;
@@ -380,7 +380,7 @@ export const BriefBuilder: React.FC<BriefBuilderProps> = ({
                   <h2 className="text-sm font-semibold text-white flex items-center gap-2">
                     <span>AI Assist: Rapid Brief Co-Pilot</span>
                     <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
-                      {groqKey ? 'Groq Llama-3' : geminiKey ? 'Gemini 1.5' : 'Neural Core'}
+                      {groqKey ? 'Groq GPT-OSS' : geminiKey ? 'Gemini Flash' : 'Neural Core'}
                     </span>
                   </h2>
                   <p className="text-xs text-zinc-400">

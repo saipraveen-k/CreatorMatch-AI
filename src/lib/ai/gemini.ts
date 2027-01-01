@@ -1,5 +1,8 @@
+// Google's alias for its newest Flash model, so a retired version cannot break this again
+export const GEMINI_MODEL = 'gemini-flash-latest';
+
 export async function generateBriefWithGemini(prompt: string, apiKey: string) {
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
   const response = await fetch(geminiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

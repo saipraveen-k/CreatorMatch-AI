@@ -168,7 +168,7 @@ export const ApiConfigModal: React.FC<ApiConfigModalProps> = ({
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Groq Cloud API Key (Llama 3.3 70B)</span>
+                <span>Groq Cloud API Key (GPT-OSS 120B)</span>
               </label>
               <a
                 href="https://console.groq.com"
@@ -204,7 +204,7 @@ export const ApiConfigModal: React.FC<ApiConfigModalProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
-                <span>Google AI Studio API Key (Gemini 1.5 Flash)</span>
+                <span>Google AI Studio API Key (Gemini Flash)</span>
               </label>
               <a
                 href="https://aistudio.google.com"

@@ -1,3 +1,5 @@
+export const GROQ_MODEL = 'openai/gpt-oss-120b';
+
 export async function generateBriefWithGroq(prompt: string, apiKey: string) {
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -6,7 +8,8 @@ export async function generateBriefWithGroq(prompt: string, apiKey: string) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      model: GROQ_MODEL,
+      reasoning_effort: 'low',
       messages: [
         {
           role: 'system',

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { connectToDatabase } from '@/lib/mongodb';
+import { GROQ_MODEL } from '@/lib/ai/groq';
+import { GEMINI_MODEL } from '@/lib/ai/gemini';
 
 export async function GET() {
   const startTime = Date.now();
@@ -34,8 +36,8 @@ export async function GET() {
       readyState: mongoose.connection.readyState,
     },
     aiProviders: {
-      groq: { configured: groqConfigured, model: 'llama-3.3-70b-versatile' },
-      gemini: { configured: geminiConfigured, model: 'gemini-1.5-flash' },
+      groq: { configured: groqConfigured, model: GROQ_MODEL },
+      gemini: { configured: geminiConfigured, model: GEMINI_MODEL },
       localNeuralEngine: { configured: true, model: 'deterministic-multimodal-synthesizer' },
     },
   }, { status: isReady ? 200 : 503 });
