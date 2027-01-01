@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "seed": "tsx src/scripts/seed.ts",
     "test": "tsx tests/run.ts",
-    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-creatormatch \"node --test tests/rules/\"",
+    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-creatormatch \"node --test tests/rules/firestore.rules.test.mjs\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
