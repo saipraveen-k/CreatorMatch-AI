@@ -1,5 +1,5 @@
-import { generateBriefWithGroq } from './groq';
-import { generateBriefWithGemini } from './gemini';
+import { generateBriefWithGroq, GROQ_MODEL } from './groq';
+import { generateBriefWithGemini, GEMINI_MODEL } from './gemini';
 import { generateBriefWithFallback } from './fallback';
 import { Brief, Creator } from '../../types';
 
@@ -58,7 +58,7 @@ export async function generateText(
   const effectiveGroqKey = groqApiKey || process.env.GROQ_API_KEY;
   const effectiveGeminiKey = geminiApiKey || process.env.GOOGLE_GEMINI_API_KEY;
 
-  // Groq Llama 3.3 70B
+  // Groq
   if (effectiveGroqKey && (provider === 'groq' || provider === 'auto')) {
     try {
       const res = await withTimeout(
@@ -69,10 +69,11 @@ export async function generateText(
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
+            model: GROQ_MODEL,
+            reasoning_effort: 'low',
             messages: [{ role: 'user', content: prompt }],
             temperature: 0.7,
-            max_tokens: 1024,
+            max_completion_tokens: 2048,
           }),
         }),
         timeoutMs
@@ -87,16 +88,16 @@ export async function generateText(
     }
   }
 
-  // Google Gemini 1.5 Flash
+  // Google Gemini
   if (effectiveGeminiKey && (provider === 'gemini' || provider === 'auto')) {
     try {
       const res = await withTimeout(
-        fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${effectiveGeminiKey}`, {
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${effectiveGeminiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
+            generationConfig: { temperature: 0.7, maxOutputTokens: 4096 },
           }),
         }),
         timeoutMs

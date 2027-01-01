@@ -6,7 +6,7 @@ GenCraft is an enterprise-grade AI Content Creator Marketplace connecting brands
 
 ## 1. High-Level Subsystem Architecture
 
-GenCraft is built on **Next.js 14 App Router**, **TypeScript**, **MongoDB / Mongoose**, and **Multi-Engine AI Integration** (Groq Llama-3.3 70B, Google Gemini 1.5, and local deterministic fallback models).
+GenCraft is built on **Next.js 14 App Router**, **TypeScript**, **MongoDB / Mongoose**, and **Multi-Engine AI Integration** (Groq GPT-OSS 120B, Google Gemini Flash, and local deterministic fallback models).
 
 ```mermaid
 flowchart TD
@@ -174,8 +174,8 @@ Rather than accepting user-declared metadata, the delivery checker engine ([deli
 ## 7. AI Provider Integration & Resilience
 
 GenCraft uses a multi-provider AI architecture ([provider.ts](../src/lib/ai/provider.ts)):
-1. **Primary Cloud Inference**: Groq (Llama-3.3 70B Versatile) for high-speed brief generation and analysis.
-2. **Secondary Cloud Inference**: Google Gemini 1.5 Flash as an automatic failover.
+1. **Primary Cloud Inference**: Groq (GPT-OSS 120B) for high-speed brief generation and analysis.
+2. **Secondary Cloud Inference**: Google Gemini Flash as an automatic failover.
 3. **Deterministic Platform Engine (`gencraft-neural-engine`)**: Zero-network local fallback generating structured, grounded briefs and explanations if external API quotas expire or network connectivity is unavailable.
 
 ---

@@ -52,7 +52,7 @@ sequenceDiagram
 - **Language**: TypeScript 5.6.3 (Strict mode)
 - **Styling**: Tailwind CSS 3.4.14 & Framer Motion
 - **Database & Persistence**: MongoDB with Mongoose 9 (falls back to memory when no database is reachable)
-- **AI Inference Engine**: Multi-engine integration supporting Groq (Llama-3.3 70B Versatile), Google Gemini 1.5 Flash, and deterministic platform engine (`gencraft-neural-engine`) for 100% offline autonomy.
+- **AI Inference Engine**: Multi-engine integration supporting Groq (GPT-OSS 120B), Google Gemini Flash, and deterministic platform engine (`gencraft-neural-engine`) for 100% offline autonomy.
 - **Vector Embeddings**: Custom 384-dimensional $L_2$-normalized dense semantic vectors with cosine similarity.
 
 ---

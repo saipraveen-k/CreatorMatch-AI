@@ -95,6 +95,6 @@ GenCraft provides dedicated health and readiness probe endpoints for load balanc
 | Symptom | Diagnostic Step | Corrective Action |
 | :--- | :--- | :--- |
 | `500 Internal Error` on Matching | Verify MongoDB connection | Ensure `MONGODB_URI` is reachable. The engine automatically falls back to in-memory creators if MongoDB is temporarily unreachable. |
-| AI Generation Fails | Check `GROQ_API_KEY` quota | Platform automatically falls back to Gemini 1.5, and then to the deterministic local engine (`gencraft-neural-engine`). |
+| AI Generation Fails | Check `GROQ_API_KEY` quota | Platform automatically falls back to Gemini, and then to the deterministic local engine (`gencraft-neural-engine`). |
 | Uploads Fail (`413` or `400`) | Check reverse proxy upload limits | Ensure NGINX or reverse proxy sets `client_max_body_size 60M;`. |
 | Port Binding Conflict | Check port 3000 | Use `-p <PORT>` flag (e.g., `next start -p 8080`) or adjust the `PORT` environment variable. |
