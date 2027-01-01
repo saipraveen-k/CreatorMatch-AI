@@ -103,6 +103,7 @@ All commands are verified against `package.json`:
 ```bash
 # Run the tests (they start a temporary database and never use yours)
 npm test
+npm run test:rules   # firestore.rules in the Firebase emulator, needs Java
 
 # Run TypeScript compilation check
 npx tsc --noEmit

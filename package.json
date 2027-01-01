@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "seed": "tsx src/scripts/seed.ts",
     "test": "tsx tests/run.ts",
+    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-creatormatch \"node --test tests/rules/\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "tailwind-merge": "^2.5.4"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^20.17.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
